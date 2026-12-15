@@ -149,6 +149,7 @@ idle in the waits below.
 - 05:21, T12 M3 started: one Opus 5.5 executor on the README, `docs/BUILD.md` and the screenshots, while the film renders. 7-day 39%, `cost.total_cost_usd` 258.70, read 05:22
 - 05:22:48, DC-01 answered ("Amend R10 to add Node (Recommended)"); applied and tagged `cyberpunk-market-design-2` (033d95b). 05:23, review round 2 of 2 (the confirmation) sent
 - 05:26:42, review round 2 written (gpt-6.2-astra): no blocker; 05:27 triaged, the reserve not used, the eight open items written down as limits (T12's build page). The review count is used: 2 of 2
+- about 05:33 (05:21 plus its own 11.8 min), T12 M3 reported: README, `docs/BUILD.md` and seven screenshots (1920 wide, metadata stripped); 22 relative links, none bad; markers left for the film's figures. 05:34, the orchestrator read the README, scanned the pages, the screenshots and the release metadata for the machine name, the account name and the home folder (0 hits; the scan shown catching a planted home path) and committed
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
