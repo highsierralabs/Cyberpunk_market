@@ -122,6 +122,7 @@ idle in the waits below.
 - 22:47, T08 done; `check-task T08` PASS 18.7 s; told about the rain before 22:34, it cut the density and changed the rain's shader (one failed repair counted), and the haze; its 1080p hero with every module looked at (rain light, the alley legible to the club); committed. Its quiet-machine frame times at 1080p, 32 samples: hero 13.5 s, wok 13.9 s with everything. The `.blend` of the whole scene is 91 to 92 MB (target 90)
 - 22:47, the gate with `--allow-missing` over the whole scene: PASS in 92.9 s, 12 of 12 scene checks, 5,273 objects, 235,745 faces, 2,101 props; qualified by the missing `shots` module (the layout's hero view stood in) and `check_moves.py` (T10)
 - 22:49, pushed to the private remote (a599244..f60a58c) on that qualified gate (incident I-04)
+- 22:51, T09 (the stills) and T10 M2 (the film's machinery) started side by side, one Opus 5.5 executor each, in disjoint paths; T10 keeps its renders tiny while T09 times frames
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
