@@ -156,8 +156,22 @@ operator's answer word for word.
 
 | Id | Raised | Agreed item | What | State | Design tag after |
 |---|---|---|---|---|---|
+| DC-01 | 2026-12-15 04:22 | A2 (R10 as worded) | R10 says the scripts rebuild everything "with Blender 5.2 and ffmpeg alone"; the sound mix and the film's assembly run on Node 24 | open: to be asked once the long renders run | |
 
-None so far.
+### DC-01: R10 names Blender and ffmpeg alone; the tooling needs Node
+
+**Agreed item.** A2, R10 as worded: "Its scripts rebuild the `.blend`, render the stills and the film and mix the sound with Blender 5.2 and ffmpeg alone, from the files in this repository". (The same words under section 1's heading "The means to make it again" are detail under A1, a starting value.)
+
+**Evidence.** Review round 1, finding 1 (gpt-6.2-astra), confirmed by reading the code: the sound mix (`showcase/mix.mjs`) computes the gains by camera position and sums the stems in Node; the film's assembly (`showcase/film.mjs`) builds the ffmpeg command in Node; the build, stills and film drivers are Node scripts calling Blender. The approved design itself names Node 24 for "the gate, the tooling and the film's assembly" (section 2, and D-06), so the design contradicted R10's wording when it was approved. The scene, the stills and the film's frames can be made by Blender alone (`blender -b -P` on the Python files); the mix and the assembly cannot.
+
+**Options.**
+
+1. **Amend R10 to "with Blender 5.2, ffmpeg and Node 24" (recommended).** Node is free, has no packages here, and is already the approved stack's script runtime. Nothing in the build changes; the README says what to install. Cost: none.
+2. **Port the mix and the assembly to Python run by Blender's own interpreter** (numpy is bundled), keeping Node only for the checks. About 2 to 3 hours of work, the sound mix checked again, and the confirmation round waits for it; the release slips by that.
+
+**Blocked meanwhile.** The release tag, the README's line on what a rebuild needs, and the confirmation round (option 2 changes the product). Not blocked: the review's other repairs, the release build, the film's render, the README and build page.
+
+**The operator's answer.** (pending)
 
 ## Reviews
 
@@ -172,7 +186,7 @@ stranger's-eyes pass, marked as testing. Review files are kept outside the build
 | Round | When | What was reviewed | Reviewer | Model as reported | Findings | Confirmed | Fixed in |
 |---|---|---|---|---|---|---|---|
 | Testing (stranger's eyes, not a review round) | sent 02:49 (the preview's copy, made just before, has that file time), reported about 02:58 (02:49 plus the agent's own 8.6 min) | the release `.blend`, ten 4K stills and the 960x540 preview film, as copies outside the build folder; it drove Blender headless (opened the file, rendered two cameras) and measured the film's frames and sound with ffmpeg | a Claude subagent with no knowledge of the code | Opus 5.5 (session setting) | 15: the build folder's path in every still's metadata; sound credits not in the release folder; 13 picture items (hero weakest: market hidden, BAO reads BFC; mouth traffic; rain heavy; NIGHT IRE) | 15 (credits: in the README and `showcase/audio/CREDITS.md` at T12, beside the film) | the stamp: 872d7a9, 8629dea; pictures: T11 (P10) |
-| 1 of 2 | sent 04:12:33 | the product at 3880e52 (after polish and the gaps pass): src, scripts, tests, tools, showcase, architecture.md, AGENTS.md, stack.json | Codex (`codex exec`, read-only) | | | | |
+| 1 of 2 | sent 04:12:33, written 04:17:46 | the product at 3880e52 (after polish and the gaps pass): src, scripts, tests, tools, showcase, architecture.md, AGENTS.md, stack.json | Codex (`codex exec`, read-only) | gpt-6.2-astra | 12: 1 marked UNMET (R10 names Blender and ffmpeg alone, the mix and the assembly need Node), 11 LESS | 12 confirmed: 1 to the operator (DC-01); 8 repaired (12 by the orchestrator, 7bc9f5b; 3, 4, 7, 8, 9 by executor B; 5, 6 by executor A); 1 corrected in the design text only (2); 2 written down as limits (10, 11). Triage in the review folder, `triage-1.md` | 7bc9f5b; A and B pending |
 
 ## Decisions made for the operator
 
