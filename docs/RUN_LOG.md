@@ -124,6 +124,8 @@ idle in the waits below.
 - 22:49, pushed to the private remote (a599244..f60a58c) on that qualified gate (incident I-04)
 - 22:51, T09 (the stills) and T10 M2 (the film's machinery) started side by side, one Opus 5.5 executor each, in disjoint paths; T10 keeps its renders tiny while T09 times frames. 7-day 34%, `cost.total_cost_usd` 124.25 (partial), read 22:51
 - 23:34, T10 M2 done; `check-task T10` PASS 11.0 s; its tiny film (320x180, 4 samples, 1,944 frames, 81.0 s; `check --preview` 3 of 3) looked at as a contact sheet of every 120th frame: nine shots, the bowl hologram opening the close, the pull-back and the hold; committed. Its gate run (23:16, T09's cameras in) passed `moves-through-stills`
+- 00:28, T09 done (about 95 minutes); the orchestrator ran `check-task T09` (PASS 81.2 s, `cameras-render` 10 cameras, `dark-with-accents` 0.070 / 3.2%) and `release-check` on its release build (PASS: the `.blend` 14.1 MB compressed with no identifying string, 10 stills at 3840x2160), and looked at the ten stills as a sheet in film order (distinct, dense; weak points to the polish list P8); committed 58a596d. Quiet-machine 1080p frames at 32 samples: 12.9 to 15.8 s, mean 14.5 s (about 9 h for the film); 4K stills 128 to 168 s
+- 00:30, the strict gate through the evidence runner: PASS in 122.7 s, all 19 cases (receipt 20261215T082821040Z-gate-26cc5b); pushed
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
