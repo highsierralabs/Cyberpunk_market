@@ -6,9 +6,14 @@
 //                    length, +faststart; 1920x1080 and at most 95 MB (a preview: the rendered
 //                    frames' size, said as a qualification)
 //   shots-lit        each shot's still frame lit (not black) and different from its neighbours'
-//   dissolves        every dissolve frame equals the cross-fade of the two shots' own frames at
-//                    the same moment (film.mjs dissolveWeight) within the film's own coding error
-//                    (a shifted, missing or misplaced frame shows as a difference above it)
+//   dissolves        the film is in step with the shots' own frames: over each dissolve's inner
+//                    frames the film matches the cross-fade of the two shots' own frames at the
+//                    same moment (film.mjs dissolveWeight) better than with either shot moved by
+//                    1 to FILM.lag frames either way, and at three frames inside each shot it
+//                    matches the shot's own frame better than its frames up to FILM.lag away
+//                    (a shot running early or late shows as another offset matching best). No
+//                    tolerance: a tolerance taken from the film under test let a lagged shot
+//                    raise its own (planted-fault gaps, 2026-12-15, plans/T10-film.md)
 //   no-double-image  at a quarter, half and three quarters of each dissolve, the two shots'
 //                    own frames are either the same picture or pictures that small shifts do
 //                    not bring together tile by tile (two framings of one subject a little
@@ -29,8 +34,8 @@ export const FILM = {
   litMean: 0.02,
   litP99: 0.2,
   differ: 0.03,
-  dissolveFactor: 2.0,
-  dissolveMargin: 0.004,
+  lag: 3,
+  lagAt: [0.25, 0.5, 0.75],
   ghostWidth: 160,
   ghostShift: 12,
   ghostSame: 0.012,
@@ -193,6 +198,8 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
   const want = new Map();
   const mids = tl.shots.map((s) => s.start + s.meets);
   for (const f of mids) want.set(f, null);
+  const inShot = tl.shots.map((s) => FILM.lagAt.map((q) => s.start + Math.round(s.frames * q)));
+  for (const fs of inShot) for (const f of fs) want.set(f, null);
   const D = tl.dissolve;
   for (let k = 1; k < tl.shots.length; k++) for (let j = 0; j < D; j++) want.set(tl.shots[k].start + j, null);
   const hero = tl.shots[tl.shots.length - 1];
@@ -256,9 +263,18 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
       + `next shot differs by ${nd.map(f3).join(', ')} (lit: mean over ${FILM.litMean} and p99 over ${FILM.litP99}; differ over ${FILM.differ})`,
   });
 
-  // --- dissolves: every dissolve frame against the cross-fade of the two shots' own frames
-  const E = Math.max(...coding);
-  const tol = Math.max(FILM.dissolveFactor * E, E + FILM.dissolveMargin);
+  // --- dissolves: the film in step with the shots' own frames, by frame offset. Over a
+  // dissolve's inner frames j (lag to D-1-lag, so every offset stays inside both shots' frames
+  // there) the mean difference from the cross-fade with the outgoing shot moved by o frames,
+  // and with the incoming shot moved by o; inside each shot the difference from its own frame
+  // f+o. Offset 0 must match best (ties pass: held frames make neighbours equal).
+  const L = FILM.lag;
+  const offs = [];
+  for (let o = -L; o <= L; o++) offs.push(o);
+  const bestIsZero = (d) => offs.every((o) => o === 0 || d.get(0) <= d.get(o));
+  const bestOff = (d) => offs.reduce((b, o) => (d.get(o) < d.get(b) ? o : b), 0);
+  const ratioOf = (d) => Math.min(...offs.filter((o) => o !== 0).map((o) => d.get(o))) / d.get(0);
+  const steps = [];
   const worst = [];
   const ghosts = [];
   for (let k = 1; k < tl.shots.length; k++) {
@@ -272,6 +288,23 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
       if (d > w.d) w = { d, j };
     }
     worst.push({ name: `${A.name}>${B.name}`, ...w, f: B.start + w.j });
+    const dA = new Map();
+    const dB = new Map();
+    for (const o of offs) {
+      let sa = 0;
+      let sb = 0;
+      let m = 0;
+      for (let j = L; j < D - L; j++) {
+        const wj = dissolveWeight(j, D);
+        sa += madBlend(frame(B.start + j), fa[j + o], fb[j], wj);
+        sb += madBlend(frame(B.start + j), fa[j], fb[j + o], wj);
+        m++;
+      }
+      dA.set(o, sa / m);
+      dB.set(o, sb / m);
+    }
+    steps.push({ name: `${A.name}>${B.name} (${A.name})`, d: dA, f: B.start });
+    steps.push({ name: `${A.name}>${B.name} (${B.name})`, d: dB, f: B.start });
     // --- no-double-image: the two shots' own frames at 1/4, 1/2, 3/4 of the dissolve
     let g = null;
     for (const j of [D / 4, D / 2, (3 * D) / 4].map(Math.round)) {
@@ -286,12 +319,25 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
     }
     ghosts.push({ name: `${A.name}>${B.name}`, ...g });
   }
-  const badD = worst.filter((x) => x.d > tol);
+  // Inside each shot: the film frame against the shot's own frames f-lag .. f+lag.
+  tl.shots.forEach((s, k) => {
+    for (const f of inShot[k]) {
+      const run = decodeFrames(seqDir, s.name, f - L, 2 * L + 1, an);
+      const d = new Map(offs.map((o) => [o, mad(frame(f), run[o + L])]));
+      steps.push({ name: `${s.name} frame ${f}`, d, f });
+    }
+  });
+  const badD = steps.filter((x) => !bestIsZero(x.d));
+  const tight = steps.reduce((m, x) => (ratioOf(x.d) < ratioOf(m.d) ? x : m), steps[0]);
   parts.push({
     name: 'dissolves', pass: !badD.length,
-    note: `${worst.length} dissolves, ${D} frames each, against the cross-fade of the shots' own frames: worst ${worst.map((x) => `${x.name} ${f4(x.d)}`).join(', ')}; `
-      + `tolerance ${f4(tol)} (the film's coding error on the still frames ${f4(Math.min(...coding))} to ${f4(E)})`
-      + (badD.length ? `; OVER at ${badD.map((x) => `${x.name} frame ${x.f}`).join(', ')}` : ''),
+    note: `${worst.length} dissolves (inner ${D - 2 * L} of ${D} frames, each shot moved by -${L} to +${L}) and ${tl.shots.length} shots `
+      + `(${FILM.lagAt.length} frames each, against their own frames -${L} to +${L}): offset 0 matches best in ${steps.length - badD.length} of ${steps.length}`
+      + (tight ? `; the tightest ${tight.name}, the nearest other offset ${ratioOf(tight.d).toFixed(2)}x offset 0's ${f4(tight.d.get(0))}` : '')
+      + `; worst dissolve frame against the cross-fade ${worst.map((x) => `${x.name} ${f4(x.d)}`).join(', ')}`
+      + ` (the coding error on the still frames ${f4(Math.min(...coding))} to ${f4(Math.max(...coding))}; figures, not a verdict)`
+      + (badD.length ? `; OUT OF STEP at ${badD.map((x) => `${x.name} (best offset ${bestOff(x.d) > 0 ? '+' : ''}${bestOff(x.d)}: `
+        + `${f4(x.d.get(bestOff(x.d)))} against ${f4(x.d.get(0))} at 0)`).join(', ')}` : ''),
   });
   const badG = ghosts.filter((x) => x.bad);
   parts.push({

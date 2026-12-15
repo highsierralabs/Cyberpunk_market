@@ -593,6 +593,21 @@ offset). No subject appears in both shots of any dissolve, and no frame jumps:
 7. The market sign's W flickering dim during the hold and the fade (1771, 1933): the sign's
    designed flicker, but it is the film's last image.
 
+## 6e. Planted faults (2026-12-15, the gaps pass)
+
+From the fault pass on 8f130ba: the preview film and its frames, stems and timeline copied to
+scratch, F11's film assembled by F11's `film.mjs`, F12's bed mixed by F12's `mix.mjs`. "Now" is
+`node showcase/showcase.mjs check <film> --preview --frames <frames> --timeline <timeline>
+--stems <stems>` with this plan's `check_film.mjs` and `check_sound.mjs` as changed, run in each
+fault's own copy (so the check imports that copy's `film.mjs` or `mix.mjs`, as the fault pass
+ran it). On the unchanged preview film: CHECK PASS 3/3 (release-film 5 parts, release-sound
+11 parts, sound-credits 4 parts).
+
+| Fault | Requirement and its path | The fault | Case expected to catch it | Before | Now | Still unshown |
+|---|---|---|---|---|---|---|
+| F11 | R8, the film's shots and dissolves | `showcase/film.mjs:104`: the noodle_bar shot's input `tpad=start=3:start_mode=clone,trim=end_frame=192`, 3 frames late with its length kept | release-film / dissolves | Nothing failed: dissolves PASS, wok>noodle_bar 0.0251 and noodle_bar>grill_smoke 0.0265 under a tolerance of 0.0568, which the lagged shot had raised from 0.0241 through the coding error it measured on its own middle frame | release-film FAIL, dissolves: "offset 0 matches best in 43 of 48 ... OUT OF STEP at wok>noodle_bar (noodle_bar) (best offset -3: 0.0110 against 0.0162 at 0), noodle_bar>grill_smoke (noodle_bar) (best offset -3: 0.0112 against 0.0166 at 0), noodle_bar frame 385 (best offset -3: 0.0108 against 0.0291 at 0), noodle_bar frame 433 (...), noodle_bar frame 481 (...)" | A lag beyond 3 frames (inferred caught: the nearest offset searched should match best; not run); a lag of one shot that is also in both its dissolves' outer 3 frames only; one wrong or missing frame that does not move a dissolve's mean over its inner 18 frames, or falls between the three frames read in a shot: the per-frame tolerance that would have flagged it is gone, its figures are only reported |
+| F12 | R9, the sound bed | `showcase/mix.mjs:198`: cooking's distance taken to the cooktops mirrored along the alley (`x0 + x1 - c.pos[0]`); `audio` run again, the preview's video muxed with the new bed | release-sound | Nothing failed: all 10 parts PASS; levels-follow-model "within 0.00 dB" (it reads the same `framesDb` and `levelAt` as the mix) | release-sound FAIL, cooking-near-cooktops: "near the cooktops wok -40.4, noodle_bar -35.4, grill_smoke -34.1; at the club end groups -27.5, club -29.1: -7.8 dB louder near them on average (at least 3), the quietest near shot -12.9 dB over the loudest far one (over 0)"; levels-follow-model still PASS in F12's copy | A model fault that keeps cooking louder on those three shots than on groups and club (a wrong falloff, a wrong level for the shots between: holograms, parts_bins, screens); the rain's and the murmur's levels by shot, which no part orders by place |
+
 ## 7. Idempotence and recovery
 
 `audio` rewrites `showcase/out/stems/`, `showcase/out/sound_bed.wav` and the stand-in, and
@@ -720,6 +735,18 @@ the two disagree.
 - [x] 02:46 No Blender or ffmpeg process running; the Node processes running are other
   projects' servers, none of this task's. `showcase/timeline.json` scanned: no machine name,
   account name or home path. Status stays in-progress: the full-quality film is T12's.
+- [x] 2026-12-15 03:45 (the gaps pass, for the orchestrator) `release-film`'s dissolves part
+  no longer takes a tolerance from the film under test: it asks whether offset 0 matches best
+  among -3 to +3 frames, over each dissolve's inner 18 frames (each shot moved in turn) and at
+  three frames inside each shot (Decision log 2026-12-15 03:30). The double-image part is
+  unchanged. Failed on F11's film (43 of 48, noodle_bar best at -3 everywhere), passed on the
+  unchanged preview (48 of 48; the tightest groups>club, the club side, nearest other offset
+  1.19x offset 0's 0.0113). Section 6e.
+- [x] 2026-12-15 03:45 (the gaps pass) `release-sound` has a part `cooking-near-cooktops`
+  (Decision log 2026-12-15 03:35): from the cooking stem and the timeline alone. Failed on F12's
+  stems (-7.8 dB on average, -12.9 shot for shot), passed on the unchanged stems (6.4 and 2.7 dB).
+  Both run in scratch copies only; the tree's `renders/film_preview/`, `.tmp/T10/films/` and
+  `showcase/out/` were not read or written by these runs (the fault pass's copies of them were).
 
 Failed repairs to any behaviour: 0 (the noodle_bar move and the close's opening were changed
 once each before any check of them had passed; the double-image measure was replaced, not
@@ -819,6 +846,8 @@ report, before the preview).
 | M3 00:59 | `--check` measures the exact nearest surface (BVH trees of the geometry near the shot's path, `render_showcase.Near`), each pose at its own scene frame, instances included; not 14 rays at frame 1 | `scene.ray_cast` costs about 5 ms a ray here (it tests every object): a probe of 600 rays a pose over nine candidate moves had not finished after 22 min of CPU and was stopped. The BVH check runs all ten shots in 29.3 s, sees people and vehicles where they are on each frame, and measures the M2 truck's pole at 0.16 m. Not a gate case; it changes no threshold |
 | M3 02:47 | The mouth shot shows its scene at timeline frame + 179 (`moves.SCENE_OFFSET`, recorded per shot as `scene_offset` in the timeline and `render.json`); every other shot keeps scene frame = timeline frame. Amends M2's rule "the scene frame of a film frame is the film frame itself" for this one shot | In the preview the mouth's near-lane traffic, seen from the far sidewalk, hid the market: the HOTPOT GO van filled the whole frame at film frames 21 to 37 (the first second after the fade-in), a white car crossed the still's own frame (85 to 101), a bus and a car covered half to all of it at 105 to 165 (`.tmp/T10/m3_look/mouth_every4.png`). The traffic is periodic over 288 frames; the rest of the loop rendered from the still (`.tmp/T10/mouth_loop/`, `m3_look/mouth_loop.png`) gave near-lane passes at scene frames about 17-41, 81-97, 105-157, 193-209 and 253-273. Any 192-frame window holds most of them; +179 puts a car under the fade-in (13-29), a taxi at 73-93, the van at 125-149, and leaves the first clear seconds, the still frame and the dissolve to wok clear. The "same moment" rule mattered for shots that share animated things across a dissolve; the mouth and the wok share none but the rain, which reads the same at any moment. The traffic itself (T04) and the camera's place (T09) are not this task's: reported |
 | M3 01:04 | The preview at 8 samples (960x540, denoised as the file sets) | Measured on an idle machine (GPU 1%, no other Blender), 22 frames of wok, holograms and hero each: 8 samples 2.36 s a frame all in (51.9 s), 16 samples 2.90 s (63.8 s); the first frame of a run 3.9 to 4.4 s. 2,160 frames: 85 min at 8 against 104 at 16, and the brief's limit is about 90. Side by side at 960x540 (`.tmp/T10/bench_cmp.png`) the two show no difference that reads; about 1.7 s of each frame is fixed cost (sync, denoise, PNG), so 12 samples (about 95 min) would not fit either |
+| 2026-12-15 03:30 (the gaps pass; the orchestrator chose the part) | `dissolves` judged by frame offset, not by a tolerance: over each dissolve's frames 3 to 20 the film's mean difference from the cross-fade with the outgoing shot moved by o (then the incoming shot moved by o), o from -3 to +3, is least at 0; and at 25, 50 and 75% of each shot the film frame is nearest the shot's own frame, not its frames up to 3 away. Ties pass (frames held by `--every` make neighbours equal). The worst dissolve frame against the cross-fade and the coding error are still printed, as figures | The old tolerance, `max(2E, E + 0.004)` with E the largest coding error on the shots' middle frames, came from the film under test: F11's lagged shot raised E from 0.0120 to 0.0284 and its own allowance with it. Frames 3 to 20 keep every offset inside both shots' own frames. On the preview the nearest other offset was at least 1.19x offset 0 (groups>club, the club side); on F11 offset -3 was best by 0.37 to 0.68x |
+| 2026-12-15 03:35 (the gaps pass) | `cooking-near-cooktops`: the cooking stem's level as heard (power mean of 1 s RMS over each shot's frames alone on screen, read from the timeline's shots and its dissolve, outside the fades) on wok, noodle_bar and grill_smoke, each over each of groups and club, and their power means at least 3 dB apart | Independent of the level model: it uses no `framesDb`, `levelAt` or `soloSpans`, so a fault in the model shows (F12: levels-follow-model passed "within 0.00 dB"). Measured on the preview's stems: 6.4 dB on average, 2.7 dB shot for shot; 3 dB is about half the average. Shot for shot is the thinner margin |
 
 ## 11. Contract change requests
 

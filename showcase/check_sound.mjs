@@ -6,7 +6,9 @@
 // silence of 0.3 s between the fades; the stems were mixed from this timeline and add up to
 // the film's sound; every stem is present under every shot; each stem's level by shot
 // follows the level model; the traffic is louder on the street-end shots than on the club-end
-// shots and the club the other way round; the club's low end is present and its top cut.
+// shots and the club the other way round; the cooking is louder on the shots nearest the
+// cooktops than on the groups and club shots, read from the stem without the level model; the
+// club's low end is present and its top cut.
 //
 // sound-credits reads showcase/audio and its CREDITS.md: every recording there has one row
 // with an allowed licence, a source page and the SHA-1 of the file kept, and every recording
@@ -36,6 +38,13 @@ export const SOUND = {
   clubLowShareDb: -3,
   clubHighShareDb: -30,
   matchTolDb: 0.5,
+  // cooking-near-cooktops (planted-fault gaps, 2026-12-15, plans/T10-film.md): the cooking stem
+  // as written, on the shots nearest the cooktops against the groups and club shots. At 8f130ba
+  // the near shots were 6.4 dB louder on average and the quietest 2.7 dB over the loudest far
+  // one; with cooking's distance taken to mirrored cooktops (F12) -7.8 and -12.9 dB.
+  cookNear: ['wok', 'noodle_bar', 'grill_smoke'],
+  cookFar: ['groups', 'club'],
+  cookMarginDb: 3.0,
 };
 
 const ALLOWED = ['CC0 1.0', 'Public domain', 'Public Domain Mark 1.0', 'CC BY 3.0', 'CC BY 4.0'];
@@ -68,6 +77,33 @@ const median = (a) => {
   const s = [...a].sort((x, y) => x - y);
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : Number.NaN;
 };
+
+/** The part `cooking-near-cooktops`: [name, pass, note]. Each shot's level is the power mean
+ *  of the cooking stem's 1 s RMS over the whole seconds of the frames where it is alone on
+ *  screen (its frames less the dissolves, read from the timeline's shots), outside the fades.
+ *  Every SOUND.cookNear shot must be over every SOUND.cookFar shot, and their power means
+ *  apart by SOUND.cookMarginDb. */
+export function cookingNearCooktops(cooking, tl) {
+  const name = 'cooking-near-cooktops';
+  const n = tl.shots.length;
+  const lv = {};
+  tl.shots.forEach((s, k) => {
+    const span = { a: s.start + (k > 0 ? tl.dissolve : 0), b: s.start + s.frames - 1 - (k < n - 1 ? tl.dissolve : 0) };
+    const ws = shotWindows(span, tl);
+    if (!ws.length) return;
+    const e = ws.reduce((acc, w) => acc + 10 ** (rmsDb(cooking, w.t0 * RATE, (w.t0 + 1) * RATE) / 10), 0);
+    lv[s.name] = 10 * Math.log10(e / ws.length);
+  });
+  const absent = [...SOUND.cookNear, ...SOUND.cookFar].filter((k) => lv[k] === undefined);
+  if (absent.length) return [name, false, `no shot ${absent.join(', ')} alone on screen in the timeline`];
+  const pm = (names) => 10 * Math.log10(names.reduce((a, k) => a + 10 ** (lv[k] / 10), 0) / names.length);
+  const order = Math.min(...SOUND.cookNear.map((k) => lv[k])) - Math.max(...SOUND.cookFar.map((k) => lv[k]));
+  const mean = pm(SOUND.cookNear) - pm(SOUND.cookFar);
+  const fmt = (names) => names.map((k) => `${k} ${f1(lv[k])}`).join(', ');
+  return [name, order > 0 && mean >= SOUND.cookMarginDb,
+    `cooking stem (dBFS) near the cooktops ${fmt(SOUND.cookNear)}; at the club end ${fmt(SOUND.cookFar)}: `
+    + `${f1(mean)} dB louder near them on average (at least ${SOUND.cookMarginDb}), the quietest near shot ${f1(order)} dB over the loudest far one (over 0)`];
+}
 
 export async function releaseSound({ film, tl, points, stemsDir = STEMS_DIR, allowStandin = false }) {
   const id = 'release-sound';
@@ -205,6 +241,9 @@ export async function releaseSound({ film, tl, points, stemsDir = STEMS_DIR, all
       + `the quietest street-end shot ${f1(trOrder)} dB over the loudest club-end shot; club: ${f1(clMean)} dB the other way on average, `
       + `${f1(clOrder)} dB shot for shot (each shot over each, and at least ${SOUND.endsMarginDb} dB on average)`);
   }
+  // Cooking louder near the cooktops, from the cooking stem and the timeline alone (no level
+  // model: nothing here reads framesDb or levelAt, so a fault in the model shows).
+  add(...cookingNearCooktops(stems.cooking, tl));
   // The club's low end kept, its top cut.
   const clubFile = join(stemsDir, 'club.wav');
   const span = { ss: FADE_IN, t: tl.seconds - FADE_IN - FADE_OUT };
