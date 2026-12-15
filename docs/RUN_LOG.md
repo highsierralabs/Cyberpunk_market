@@ -123,6 +123,7 @@ idle in the waits below.
 - 22:47, the gate with `--allow-missing` over the whole scene: PASS in 92.9 s, 12 of 12 scene checks, 5,273 objects, 235,745 faces, 2,101 props; qualified by the missing `shots` module (the layout's hero view stood in) and `check_moves.py` (T10)
 - 22:49, pushed to the private remote (a599244..f60a58c) on that qualified gate (incident I-04)
 - 22:51, T09 (the stills) and T10 M2 (the film's machinery) started side by side, one Opus 5.5 executor each, in disjoint paths; T10 keeps its renders tiny while T09 times frames. 7-day 34%, `cost.total_cost_usd` 124.25 (partial), read 22:51
+- 23:34, T10 M2 done; `check-task T10` PASS 11.0 s; its tiny film (320x180, 4 samples, 1,944 frames, 81.0 s; `check --preview` 3 of 3) looked at as a contact sheet of every 120th frame: nine shots, the bowl hologram opening the close, the pull-back and the hold; committed. Its gate run (23:16, T09's cameras in) passed `moves-through-stills`
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
