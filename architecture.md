@@ -11,7 +11,7 @@ low-resolution pixel textures on low-poly forms. The scene is generated entirely
 scripts in this repository and delivered as a `.blend` file, a set of 4K stills, and a
 showcase film made from those stills, with a sound bed of publicly available recordings.
 
-Status: design 1, put to the operator for approval, not yet approved.
+Status: approved by the operator, 2026-12-14, tag cyberpunk-market-design-1.
 
 Evidence tags: `[O]` observed in this build on this machine; `[N]` observed in the
 neighbouring build `Cyberpunk_building` (Blender 5.2.2, Cycles, the same machine) and not
@@ -341,8 +341,8 @@ line that qualifies a pass (a CPU fallback, a skipped case).
 
 ## 7. What is agreed
 
-Proposed to the operator; not yet approved. The rows below change only with the operator's
-approval. Everything else in this file is a starting value: the build may change it and
+Approved by the operator on 2026-12-14 (tag `cyberpunk-market-design-1`). The rows below
+change only with the operator's approval. Everything else in this file is a starting value: the build may change it and
 records why in the decision log (§9).
 
 | Id | Agreed | Where |

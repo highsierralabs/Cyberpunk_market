@@ -92,6 +92,11 @@ machine's Blender, GPU and ffmpeg are tried.
 
 | Design | Tag | Approved | The operator's words |
 |---|---|---|---|
+| 1 | `cyberpunk-market-design-1` | 2026-12-14, asked after 21:11:27, answered by 21:18:52 (clock readings either side) | "Approve and build (Recommended)" |
+
+No changes were asked for before approving. The question said the summary was "in my last
+message", but no summary had been sent before it (incident I-01); the one-screen summary was
+given right after the answer, at 21:19.
 
 ## Clock
 
@@ -102,11 +107,15 @@ idle in the waits below.
 
 - 20:50, start: local notes, skill references, the neighbour Cyberpunk_building read; machine checked; reviewer probed. 0 active minutes, 7-day 30%
 - 20:55, opening questions answered; repository set up. 5 active minutes (the wait of at most 4 minutes not yet taken out)
+- 21:04, prototype rendered (10.2 s a 1080p frame, 91 s a 4K still); stack pinned
+- 21:11, design 1 committed (a10ca5c); `plans-check --unowned` OK, 13 plans. 21 active minutes
+- 21:19, design 1 approved. 21 active minutes (the approval wait below taken out); 7-day 30% at 20:51, next reading at T00
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
 
 - Asked after 20:51:49, answered before 20:55:34: the four opening questions. Nothing of the run was working meanwhile: at most 4 minutes idle.
+- Asked after 21:11:27, answered by 21:18:52: the design approval. The sound-search subagent (T10 M1's search) was working throughout, so this wait is not idle and is not taken out.
 
 ## Design changes
 
@@ -149,8 +158,7 @@ fault of the change. Added when they happen.
 
 | Id | When | What happened | What it cost | How it stands |
 |---|---|---|---|---|
-
-None so far.
+| I-01 | 2026-12-14 21:11 | The design-approval question told the operator the one-screen summary was "in my last message"; the orchestrator had not sent one (SKILL.md section 5, step 3). The operator approved with the files on disk and the question's own outline | The operator approved without the summary on screen, and without the "What is agreed" list shown word for word | Closed: the summary, with A1 to A9, was given at 21:19 right after the answer, saying the approval stands unless the operator says otherwise |
 
 ## Resumptions
 
