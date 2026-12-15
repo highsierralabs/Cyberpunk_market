@@ -614,8 +614,9 @@ ran it). On the unchanged preview film: CHECK PASS 3/3 (release-film 5 parts, re
 deletes its intermediate layers (`showcase/out/work/*.wav`, about 31 MB each) unless
 `--keep-work`; two runs give the same bytes. `check` writes nothing but its result file and the hard-linked sequence `<frames>/_seq/`
 (made again from nothing each time). `render` writes `showcase/timeline.json` on every run
-(the poses of the file it was given) and resumes with `--skip-existing`; frames rendered
-with other poses are not detected, so after a camera change render into an empty folder.
+(the poses of the file it was given) and resumes with `--skip-existing`, which refuses a folder whose
+render record differs in size, samples, the `.blend` or the timeline (review round 1, finding 4;
+folders rendered before that change have records it refuses).
 A look or `--check` after the film's render takes `--timeline none`, or the timeline is
 rewritten (its `res` too) and the sound bed must be mixed again. After a change to a shot's
 move or `SCENE_OFFSET`, render that shot again (`--shots <name>`, without
@@ -747,6 +748,34 @@ the two disagree.
   stems (-7.8 dB on average, -12.9 shot for shot), passed on the unchanged stems (6.4 and 2.7 dB).
   Both run in scratch copies only; the tree's `renders/film_preview/`, `.tmp/T10/films/` and
   `showcase/out/` were not read or written by these runs (the fault pass's copies of them were).
+- [x] 2026-12-15 04:50 (review round 1, finding 3) `assemble` holds a missing frame only in a
+  shot whose render record (`<frames>/render.json`) says `--every`, and refuses otherwise
+  (`film.mjs` `unheldMissing`); `release-film` has a part `frames-rendered` that fails on any held
+  frame without `--preview` and qualifies it with `--preview`. On a scratch copy of the preview's
+  frames with screens 1050-1073 removed (8f130ba's timeline): HEAD assembled it ("frames held
+  (not rendered): screens 24") and its check passed with `--preview`; now `assemble refused:
+  frames missing from a render made without --every ...: screens 24 (1050-1073; its render
+  record says every 1)`; with the record saying every 8 it assembles, holding 24; the check
+  without `--preview` fails `frames-rendered` ("screens 24 (1050-1073); a release film has every
+  frame rendered"), with it passes qualified. The full preview frames assemble (54.91 MB).
+- [x] 2026-12-15 04:50 (review round 1, finding 4) `render --skip-existing` refuses, before it
+  writes anything (the timeline included), when a shot folder holding frames has a record that
+  differs from the run in size, samples, the .blend's path, size or modification time, or the
+  timeline text's SHA-1 (`render_showcase.py` `RUN_KEYS`), or has no such record; each shot
+  rendered gets a fresh record with those keys. Scratch runs (a HEAD build, mouth, `--every 96`,
+  320x180): HEAD resumed 4-sample frames under `--samples 8` and recorded `samples: 8`; now
+  refused "mouth (3 frames there: samples 4 there, 8 now)", and on the size, on the .blend
+  touched (mtime), on the timeline changed (a scratch `moves.py` with the mouth at 180), and on
+  the preview folder's old record ("the record has no blend_bytes ..."); the same settings
+  resume (0 rendered); without `--skip-existing` at 8 samples 3 rendered and `samples: 8`
+  recorded. Section 7's "frames rendered with other poses are not detected" no longer holds.
+- [x] 2026-12-15 04:50 (review round 1, finding 8) `release-film` part `dissolve-frames`: every
+  dissolve frame, the outer three included, within `FILM.dissolveFrame` = 0.03 of its
+  cross-fade. Measured over the preview's 216 dissolve frames: 0.0092 to 0.0146 (median 0.0114,
+  worst club>hero 1536); the preview upscaled to 1080p under the 9 Mb/s cap 0.0098 to 0.0159.
+  The preview with frame 337 black (scratch, re-encoded CRF 14): HEAD passed (0.1105 reported
+  only); now FAIL "OVER at wok>noodle_bar frame 337 (dissolve frame 0: 0.1105)", the only frame
+  over; the unchanged preview passes (worst 0.0146), CHECK PASS with 7 parts.
 
 Failed repairs to any behaviour: 0 (the noodle_bar move and the close's opening were changed
 once each before any check of them had passed; the double-image measure was replaced, not

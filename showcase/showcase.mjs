@@ -11,9 +11,13 @@
 //       showcase/render_showcase.py; full mode 1920x1080 at 32 samples, --preview 960x540 at 8.
 //       It writes showcase/timeline.json on every run. --every N renders every Nth frame of each
 //       shot (with its first, still and last frames) except the shots named in --full; the
-//       assembly holds the frames left out. --check renders nothing and reports each shot's
-//       travel and anything within 0.5 m of the camera; --contact DIR renders each shot's
-//       first, still and last frames
+//       assembly holds the frames left out (only those: DIR/render.json records each shot's
+//       --every). --skip-existing keeps the frames already in DIR only when DIR/render.json
+//       says they were rendered at the same size and samples, from the same .blend (path, size,
+//       modification time) and timeline (SHA-1); otherwise it refuses and renders nothing. A
+//       run without it writes a fresh record for each shot it renders. --check renders nothing
+//       and reports each shot's travel and anything within 0.5 m of the camera; --contact DIR
+//       renders each shot's first, still and last frames
 //   node showcase/showcase.mjs timeline [--blend FILE] [--timeline FILE]
 //       showcase/timeline.json alone, from the still cameras in the file (no render)
 //   node showcase/showcase.mjs timeline-standin [--out FILE]
@@ -28,14 +32,17 @@
 //       the film (default showcase/out/cyberpunk_market_showcase.mp4) from the frames (default
 //       renders/film) and the sound bed (default showcase/out/sound_bed.wav, which must have been
 //       mixed for the same timeline): dissolves, a 1 s fade in and out, H.264 High yuv420p
-//       BT.709, at most 9 Mb/s, AAC 192 kb/s, +faststart
+//       BT.709, at most 9 Mb/s, AAC 192 kb/s, +faststart. It refuses frames missing from a shot
+//       whose render record does not say --every (a missing frame of a full render is a
+//       failure, not a hold)
 //   node showcase/showcase.mjs check <film> [--frames DIR] [--preview] [--timeline FILE]
 //       [--stems DIR] [--audio-dir DIR] [--cases release-film,release-sound,sound-credits]
 //       [--allow-standin]
 //       the film check (architecture.md §6): release-film (showcase/check_film.mjs: the film
 //       against the timeline and the shots' own frames in --frames; --preview accepts the
-//       frames' size instead of 1920x1080), release-sound (the film's sound and the stems),
-//       sound-credits (showcase/audio and its CREDITS.md). With GCG_RESULT set it writes a
+//       frames' size instead of 1920x1080, and frames held for frames not rendered, both as
+//       qualifications; without it a held frame fails), release-sound (the film's sound and
+//       the stems), sound-credits (showcase/audio and its CREDITS.md). With GCG_RESULT set it writes a
 //       gcg-result/1 file there. A stand-in timeline fails release-sound unless
 //       --allow-standin is given, and always fails release-film
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -145,7 +152,13 @@ function assembleCmd() {
     process.exit(2);
   }
   const t0 = Date.now();
-  const r = assemble(tl, { framesDir: arg(o.frames) ?? FRAMES_DIR, sound, out: arg(o.out) ?? FILM_FILE });
+  let r;
+  try {
+    r = assemble(tl, { framesDir: arg(o.frames) ?? FRAMES_DIR, sound, out: arg(o.out) ?? FILM_FILE });
+  } catch (e) {
+    console.log(`[showcase] assemble refused: ${e.message}`);
+    process.exit(1);
+  }
   const held = Object.entries(r.held).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`);
   console.log(`[showcase] film ${r.frames} frames, ${r.seconds.toFixed(2)} s, ${(r.size / 1e6).toFixed(2)} MB in ${((Date.now() - t0) / 1000).toFixed(1)} s -> ${r.file}`
     + (held.length ? `\n[showcase] frames held (not rendered): ${held.join(', ')}` : ''));

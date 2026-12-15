@@ -4,10 +4,11 @@
 // Adapted from Cyberpunk_building (MIT), showcase/showcase.mjs (its `render` and `assemble`
 // steps: frames per shot, xfade dissolves, fades, H.264 with BT.709 tags), 2026-12-14. New
 // here: frames a quick render left out are held from the last one rendered (a hard-linked
-// sequence per shot), the bit rate capped to keep the full film under 95 MB, and the
-// dissolve's weights written down so the check can rebuild every dissolve frame.
+// sequence per shot; only in a shot whose render record says --every), the bit rate capped
+// to keep the full film under 95 MB, and the dissolve's weights written down so the check can
+// rebuild every dissolve frame.
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, childEnv } from '../scripts/lib/blender.mjs';
 import { OUT_DIR } from './mix.mjs';
@@ -36,13 +37,15 @@ export function renderedFrames(framesDir, shot) {
 
 /** For each shot, the PNG (timeline frame number) shown on each of its frames: the frame
  *  itself when rendered, else the last rendered before it (the first rendered for the frames
- *  before that). {name: {src: [frame per shot frame], rendered, held}}; a shot with no frame
- *  rendered has src null. */
+ *  before that). {name: {src: [frame per shot frame], rendered, held, missing: [frames not
+ *  rendered]}}; a shot with no frame rendered has src null. */
 export function sources(tl, framesDir) {
   const out = {};
   for (const s of tl.shots) {
     const have = new Set(renderedFrames(framesDir, s.name).filter((f) => f >= s.start && f < s.start + s.frames));
-    if (!have.size) { out[s.name] = { src: null, rendered: 0, held: s.frames }; continue; }
+    const missing = [];
+    for (let i = 0; i < s.frames; i++) if (!have.has(s.start + i)) missing.push(s.start + i);
+    if (!have.size) { out[s.name] = { src: null, rendered: 0, held: s.frames, missing }; continue; }
     const first = Math.min(...have);
     let last = first;
     const src = [];
@@ -51,7 +54,42 @@ export function sources(tl, framesDir) {
       if (have.has(f)) last = f;
       src.push(f < first ? first : last);
     }
-    out[s.name] = { src, rendered: have.size, held: s.frames - have.size };
+    out[s.name] = { src, rendered: have.size, held: s.frames - have.size, missing };
+  }
+  return out;
+}
+
+/** Frame numbers as runs: [1050, 1051, 1052, 1060] -> "1050-1052, 1060" (at most 6 runs shown). */
+export function frameRanges(frames) {
+  const runs = [];
+  for (const f of [...frames].sort((a, b) => a - b)) {
+    const r = runs[runs.length - 1];
+    if (r && f === r[1] + 1) r[1] = f;
+    else runs.push([f, f]);
+  }
+  const txt = runs.slice(0, 6).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(', ');
+  return runs.length > 6 ? `${txt} and ${runs.length - 6} more runs` : txt;
+}
+
+/** The render driver's record of a frames folder (<framesDir>/render.json), or null. */
+export function renderRecord(framesDir) {
+  const p = join(framesDir, 'render.json');
+  if (!existsSync(p)) return null;
+  try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; }
+}
+
+/** Shots whose missing frames the assembly may not hold: a frame is held only in a shot that
+ *  its render record says was rendered with --every (every > 1); a frame missing from a full
+ *  render is a failure, not a freeze (review round 1, finding 3). [{name, missing, why}]. */
+export function unheldMissing(tl, src, record) {
+  const out = [];
+  for (const s of tl.shots) {
+    const m = src[s.name];
+    if (!m.held) continue;
+    const every = record?.shots?.[s.name]?.every;
+    if (every > 1) continue;
+    out.push({ name: s.name, missing: m.missing,
+      why: every === undefined ? 'no render record for the shot' : `its render record says every ${every}` });
   }
   return out;
 }
@@ -92,6 +130,12 @@ export function frameSize(seqDir, tl) {
  *  +faststart. Returns {file, frames, seconds, held, size}. */
 export function assemble(tl, { framesDir = FRAMES_DIR, sound, out = FILM_FILE, seqDir } = {}) {
   seqDir = seqDir ?? join(framesDir, '_seq');
+  const bad = unheldMissing(tl, sources(tl, framesDir), renderRecord(framesDir));
+  if (bad.length) {
+    throw new Error(`frames missing from a render made without --every, which the assembly does not hold: `
+      + `${bad.map((b) => `${b.name} ${b.missing.length} (${frameRanges(b.missing)}; ${b.why})`).join(', ')}; `
+      + 'render them (render --shots <name> --skip-existing)');
+  }
   const src = fillSequence(tl, framesDir, seqDir);
   const held = Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v.held]));
   mkdirSync(join(out, '..'), { recursive: true });

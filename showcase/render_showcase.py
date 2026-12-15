@@ -6,7 +6,13 @@ renders the timeline's frames from a built `.blend`, which it never saves.
       [--skip-existing] [--timeline FILE|none] [--timeline-only] [--check] [--contact DIR]
 
   --out DIR        frames as DIR/<shot>/frame_NNNN.png, NNNN the timeline frame (default
-                   renders/film); DIR/render.json records what was rendered with what
+                   renders/film); DIR/render.json records what was rendered with what: for
+                   each shot its size, samples, --every, the .blend's path, size and
+                   modification time, and the timeline text's SHA-1 (written fresh for each
+                   shot rendered)
+  --skip-existing  keep the frames already there; refused, before anything is written, when a
+                   shot folder holding frames has a record that differs from this run in size,
+                   samples, .blend or timeline (RUN_KEYS), or has none
   --every N        every Nth frame of each shot (always its first, its still's frame and its
                    last), for a quick look; --full a,b names shots rendered at every frame anyway
   --timeline FILE  where the timeline goes (default showcase/timeline.json; `none`: not written):
@@ -28,6 +34,7 @@ changed in memory; the file is not saved.
 
 Adapted from Cyberpunk_building (MIT), showcase/render_showcase.py, 2026-12-14.
 """
+import hashlib
 import json
 import math
 import os
@@ -113,7 +120,8 @@ def apply(cam, pose):
         cd.dof.focus_distance = pose.focus
 
 
-def write_timeline(path, plan, st, res, blend):
+def timeline_text(plan, st, res, blend):
+    """The timeline file's text (as write_timeline writes it) and the document."""
     total = moves.film_frames([m for m, _ in plan])
     shots = []
     for m, start in plan:
@@ -129,12 +137,64 @@ def write_timeline(path, plan, st, res, blend):
            "rendered_frames": sum(m.frames for m, _ in plan), "seconds": round(total / moves.FPS, 4),
            "written_by": "showcase/render_showcase.py", "blend": rel(blend),
            "stills": {k: v.source for k, v in st.items()}, "shots": shots}
+    return json.dumps(doc, indent=1) + "\n", doc
+
+
+def write_timeline(path, text, doc):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(doc, fh, indent=1)
-        fh.write("\n")
+        fh.write(text)
     print("[showcase] timeline: %d shots, %d film frames (%.2f s), %d rendered -> %s" % (
-        len(shots), total, total / moves.FPS, doc["rendered_frames"], rel(path)))
+        len(doc["shots"]), doc["film_frames"], doc["film_frames"] / moves.FPS, doc["rendered_frames"], rel(path)))
+
+
+RUN_KEYS = ("res", "samples", "blend", "blend_bytes", "blend_mtime_ns", "timeline_sha1")
+"""What a shot's render record must share with a run that keeps its frames (--skip-existing):
+the size, the samples, the .blend (its path as `rel` gives it, its size and modification
+time) and the SHA-1 of the timeline text (review round 1, finding 4)."""
+
+
+def run_settings(w, h, samples, blend, tl_sha1):
+    stt = os.stat(blend)
+    return {"res": [w, h], "samples": int(samples), "blend": rel(blend), "blend_bytes": stt.st_size,
+            "blend_mtime_ns": stt.st_mtime_ns, "timeline_sha1": tl_sha1}
+
+
+def refuse_resume(out, plan, now):
+    """--skip-existing keeps a folder's frames only if its record says they were made as this
+    run makes them: else old frames (a preview's 8 samples, an earlier .blend or camera move)
+    would be relabelled as this run's. Every shot of the plan whose folder holds a frame is
+    compared; any difference stops the run (SystemExit) before anything is written."""
+    record_file = os.path.join(out, "render.json")
+    record = {}
+    if os.path.exists(record_file):
+        with open(record_file, encoding="utf-8") as fh:
+            record = json.load(fh)
+    refuse = []
+    for m, start in plan:
+        d = os.path.join(out, m.name)
+        have = [f for f in (os.listdir(d) if os.path.isdir(d) else [])
+                if f.startswith("frame_") and f.endswith(".png") and os.path.getsize(os.path.join(d, f)) > 0]
+        diffs = record_differs(record.get("shots", {}).get(m.name), now) if have else []
+        if diffs:
+            refuse.append("%s (%d frames there: %s)" % (m.name, len(have), "; ".join(diffs)))
+    if refuse:
+        raise SystemExit("[showcase] --skip-existing refused: frames in %s were rendered otherwise than this run "
+                         "would render them: %s. Render into an empty folder, or without --skip-existing"
+                         % (rel(out), ", ".join(refuse)))
+
+
+def record_differs(rec, now):
+    """How a shot's render record differs from this run's settings ([] when it does not)."""
+    if rec is None:
+        return ["no render record for its frames"]
+    out = []
+    for k in RUN_KEYS:
+        if k not in rec:
+            out.append("the record has no %s" % k)
+        elif rec[k] != now[k]:
+            out.append("%s %s there, %s now" % (k, rec[k], now[k]))
+    return out
 
 
 GEOM_TYPES = {"MESH", "CURVE", "FONT", "SURFACE", "META"}
@@ -297,15 +357,20 @@ def main():
     all_moves = moves.shots(st)
     plan_all = moves.timeline(all_moves)
     w, h = (int(v) for v in opt["res"].lower().split("x"))
+    tl_text, tl_doc = timeline_text(plan_all, st, (w, h), blend)
+    tl_sha1 = hashlib.sha1(tl_text.encode("utf-8")).hexdigest()
+    want = [n for n in (opt["shots"] or "").split(",") if n] or [m.name for m in all_moves]
+    plan = [(m, s) for m, s in plan_all if m.name in want]
+    if opt["skip_existing"] and not (opt["timeline_only"] or opt["check"] or opt["contact"]):
+        # Before anything is written (the timeline included).
+        refuse_resume(os.path.abspath(opt["out"]), plan, run_settings(w, h, opt["samples"], blend, tl_sha1))
     if opt["timeline"] and opt["timeline"].lower() != "none":
-        write_timeline(opt["timeline"], plan_all, st, (w, h), blend)
+        write_timeline(opt["timeline"], tl_text, tl_doc)
     if opt["timeline_only"]:
         return
-    want = [n for n in (opt["shots"] or "").split(",") if n] or [m.name for m in all_moves]
     bad = [n for n in want if n not in [m.name for m in all_moves]]
     if bad:
         raise SystemExit("[showcase] no shot %s (shots: %s)" % (", ".join(bad), ", ".join(m.name for m in all_moves)))
-    plan = [(m, s) for m, s in plan_all if m.name in want]
     cam = make_camera(sc)
     if opt["check"]:
         check(sc, cam, plan)
@@ -340,6 +405,7 @@ def main():
         if os.path.exists(record_file):
             with open(record_file, encoding="utf-8") as fh:
                 record = json.load(fh)
+        now = run_settings(w, h, opt["samples"], blend, tl_sha1)
         for m, start in plan:
             d = os.path.join(out, m.name)
             os.makedirs(d, exist_ok=True)
@@ -359,10 +425,12 @@ def main():
                 k_shot += 1
                 print("[showcase] frame %s %d %dx%d samples=%s clip=%.2f seconds=%.1f" % (
                     m.name, f, w, h, opt["samples"], cam.data.clip_start, time.time() - t0), flush=True)
-            record["shots"][m.name] = {"res": [w, h], "samples": int(opt["samples"]), "every": 1 if m.name in full else every,
+            # A fresh record for the shot (replacing the old one whole); with --skip-existing the
+            # old one matched `now` above.
+            record["shots"][m.name] = {**now, "every": 1 if m.name in full else every,
                                        "frames": len(idx), "rendered_now": k_shot, "still": m.still.source,
                                        "scene_offset": m.scene_offset,
-                                       "blend": rel(blend), "seconds": round(time.time() - t_shot, 1),
+                                       "seconds": round(time.time() - t_shot, 1),
                                        "when": time.strftime("%Y-%m-%d %H:%M:%S")}
             with open(record_file, "w", newline="\n", encoding="utf-8") as fh:
                 json.dump(record, fh, indent=1)

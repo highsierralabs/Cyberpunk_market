@@ -2,6 +2,10 @@
 // as pixels against the timeline and the shots' own rendered frames.
 //
 // Parts:
+//   frames-rendered  every frame of every shot rendered: a frame missing from the frames is held
+//                    from the last rendered one in the reference (and in the assembly), so a
+//                    release film fails on any held frame; with --preview a held frame is a
+//                    qualification (review round 1, finding 3)
 //   video-stream     H.264 High yuv420p, 24 fps, BT.709 tags, the timeline's frame count and
 //                    length, +faststart; 1920x1080 and at most 95 MB (a preview: the rendered
 //                    frames' size, said as a qualification)
@@ -14,6 +18,9 @@
 //                    (a shot running early or late shows as another offset matching best). No
 //                    tolerance: a tolerance taken from the film under test let a lagged shot
 //                    raise its own (planted-fault gaps, 2026-12-15, plans/T10-film.md)
+//   dissolve-frames  every frame of every dissolve, the first and last three included, within
+//                    FILM.dissolveFrame of the cross-fade of the two shots' own frames (a black
+//                    or wrong frame inside a dissolve; review round 1, finding 8)
 //   no-double-image  at a quarter, half and three quarters of each dissolve, the two shots'
 //                    own frames are either the same picture or pictures that small shifts do
 //                    not bring together tile by tile (two framings of one subject a little
@@ -25,7 +32,7 @@
 // at 160 wide), as mean absolute differences of 8-bit RGB over 255.
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { FRAMES_DIR, VIDEO, decodeFrames, decodeVideo, dissolveWeight, fillSequence, frameSize } from './film.mjs';
+import { FRAMES_DIR, VIDEO, decodeFrames, decodeVideo, dissolveWeight, fillSequence, frameRanges, frameSize } from './film.mjs';
 import { probe } from './sound.mjs';
 
 export const FILM = {
@@ -36,6 +43,13 @@ export const FILM = {
   differ: 0.03,
   lag: 3,
   lagAt: [0.25, 0.5, 0.75],
+  // Each dissolve frame's mean absolute difference from its cross-fade, at most this (fixed,
+  // not taken from the film under test). Measured over all 216 dissolve frames of the M3
+  // preview film (960x540, 8f130ba's timeline): 0.0092 to 0.0146 (median 0.0114, worst club>hero
+  // frame 1536); the same film upscaled to 1080p and encoded under the 9 Mb/s cap: 0.0098 to
+  // 0.0159. About twice the worst; frame 337 of the preview replaced by black measured 0.1105
+  // (review round 1, finding 8).
+  dissolveFrame: 0.03,
   ghostWidth: 160,
   ghostShift: 12,
   ghostSame: 0.012,
@@ -177,7 +191,16 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
   const seqDir = join(framesDir, '_seq');
   const src = fillSequence(tl, framesDir, seqDir);
   const held = tl.shots.filter((s) => src[s.name].held).map((s) => `${s.name} ${src[s.name].rendered}/${s.frames}`);
-  if (held.length) quals.push(`frames not rendered are held from the last rendered one: ${held.join(', ')}`);
+  // --- frames-rendered: a release film has every frame rendered; a held frame is a freeze in it.
+  const heldAt = tl.shots.filter((s) => src[s.name].held).map((s) => `${s.name} ${src[s.name].held} (${frameRanges(src[s.name].missing)})`);
+  if (!held.length) {
+    parts.push({ name: 'frames-rendered', pass: true, note: `every frame of the ${tl.shots.length} shots rendered (${tl.shots.reduce((n, s) => n + s.frames, 0)} frames)` });
+  } else if (preview) {
+    quals.push(`frames not rendered are held from the last rendered one: ${held.join(', ')}`);
+    parts.push({ name: 'frames-rendered', pass: true, note: `preview: frames not rendered, held from the last rendered one: ${heldAt.join(', ')} (qualified)` });
+  } else {
+    parts.push({ name: 'frames-rendered', pass: false, note: `frames not rendered, held from the last rendered one: ${heldAt.join(', ')}; a release film has every frame rendered (--preview to accept holds)` });
+  }
   const res = preview ? frameSize(seqDir, tl) : FILM.fullRes;
   if (preview) quals.push(`preview: checked at the rendered size ${res[0]}x${res[1]}, not 1920x1080`);
 
@@ -239,7 +262,7 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
   });
   const frame = (f) => want.get(f);
   if (n !== tl.total) {
-    for (const name of ['shots-lit', 'dissolves', 'no-double-image', 'hold-and-pull']) {
+    for (const name of ['shots-lit', 'dissolves', 'dissolve-frames', 'no-double-image', 'hold-and-pull']) {
       parts.push({ name, pass: false, note: `not read: the film has ${n} frames, the timeline ${tl.total}` });
     }
     return finish(id, parts, quals);
@@ -277,6 +300,8 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
   const steps = [];
   const worst = [];
   const ghosts = [];
+  const overD = [];
+  let nDis = 0;
   for (let k = 1; k < tl.shots.length; k++) {
     const A = tl.shots[k - 1];
     const B = tl.shots[k];
@@ -286,6 +311,8 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
     for (let j = 0; j < D; j++) {
       const d = madBlend(frame(B.start + j), fa[j], fb[j], dissolveWeight(j, D));
       if (d > w.d) w = { d, j };
+      nDis++;
+      if (!(d <= FILM.dissolveFrame)) overD.push({ name: `${A.name}>${B.name}`, f: B.start + j, j, d });
     }
     worst.push({ name: `${A.name}>${B.name}`, ...w, f: B.start + w.j });
     const dA = new Map();
@@ -334,10 +361,18 @@ export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = 
     note: `${worst.length} dissolves (inner ${D - 2 * L} of ${D} frames, each shot moved by -${L} to +${L}) and ${tl.shots.length} shots `
       + `(${FILM.lagAt.length} frames each, against their own frames -${L} to +${L}): offset 0 matches best in ${steps.length - badD.length} of ${steps.length}`
       + (tight ? `; the tightest ${tight.name}, the nearest other offset ${ratioOf(tight.d).toFixed(2)}x offset 0's ${f4(tight.d.get(0))}` : '')
-      + `; worst dissolve frame against the cross-fade ${worst.map((x) => `${x.name} ${f4(x.d)}`).join(', ')}`
-      + ` (the coding error on the still frames ${f4(Math.min(...coding))} to ${f4(Math.max(...coding))}; figures, not a verdict)`
       + (badD.length ? `; OUT OF STEP at ${badD.map((x) => `${x.name} (best offset ${bestOff(x.d) > 0 ? '+' : ''}${bestOff(x.d)}: `
         + `${f4(x.d.get(bestOff(x.d)))} against ${f4(x.d.get(0))} at 0)`).join(', ')}` : ''),
+  });
+  // --- dissolve-frames: every dissolve frame near its cross-fade, by a fixed bound.
+  const worstAll = worst.reduce((m, x) => (x.d > m.d ? x : m), { d: -1, f: 0, name: '' });
+  parts.push({
+    name: 'dissolve-frames', pass: !overD.length,
+    note: `${nDis} dissolve frames (all ${D} of each of ${worst.length}) against the cross-fade of the two shots' own frames, each at most ${FILM.dissolveFrame}: `
+      + `worst by dissolve ${worst.map((x) => `${x.name} ${f4(x.d)} at ${x.f}`).join(', ')}; worst of all ${f4(worstAll.d)} at ${worstAll.f}`
+      + ` (the coding error on the still frames ${f4(Math.min(...coding))} to ${f4(Math.max(...coding))})`
+      + (overD.length ? `; OVER at ${overD.slice(0, 8).map((x) => `${x.name} frame ${x.f} (dissolve frame ${x.j}: ${f4(x.d)})`).join(', ')}`
+        + (overD.length > 8 ? ` (+${overD.length - 8} more)` : '') : ''),
   });
   const badG = ghosts.filter((x) => x.bad);
   parts.push({
