@@ -357,3 +357,15 @@ request, after the standing request to commit had ended (`docs/GOVERNANCE.md`).
   since the layer is louder everywhere.
 - Incident: none. A heredoc again halved a backslash in a scripted edit; the edit's own check
   refused it before anything was written, and it was redone with a script file.
+- After v1.0.1, the operator: "It sounds much better. We'll keep it. Go ahead and delete the
+  temporary files. We'll do a MIT license and make it public, and add the row to the
+  Claude.md."
+- `C:\.tmp` (I-06): its deletion by the orchestrator, at the operator's word, was blocked by
+  the tool's protection of a drive's root folders; not worked round. I-06 stays open, now with
+  the command for the operator to run.
+- 15:24:12, public under MIT (`plans/T13-public-release.md`): the history scanned first (no
+  machine name, account name, home path, tailnet name or credential in 389 blobs, the `.blend`
+  decompressed, 97 commits and 4 tags; one third-party address in a recording's own tag,
+  published as is), the gate 19 of 19 through the runner, pushed through the `pre-push` scan
+  (9397b62), then made public and read back without a token. No new tag: the release stays
+  v1.0.1.
