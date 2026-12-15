@@ -1,7 +1,7 @@
 ---
 id: T00-foundation
 title: Foundation - the kit, the layout, the contracts, the build, the checks and the gate
-status: draft
+status: done
 depends_on: []
 owns: [plans/T00-foundation.md, scripts/**, stack.json, src/build.py, src/harness.py, src/cpm/__init__.py, src/cpm/core/**, tests/run_tests.py, tests/core/**, tests/checks/**]
 reads: [architecture.md, AGENTS.md, ../Cyberpunk_building/src/cpb/core/**, ../Cyberpunk_building/scripts/**, ../Cyberpunk_building/src/build.py, ../Cyberpunk_building/src/harness.py, ../Cyberpunk_building/tests/**]
@@ -153,14 +153,207 @@ Every script is safe to re-run; builds write only `build/` and `.tmp/`. Delete `
 
 ## 8. Progress
 
-- [ ] 2026-12-14 Plan written by the orchestrator (design phase).
+- [x] 2026-12-14 Plan written by the orchestrator (design phase).
+- [x] 2026-12-14 21:25 Started (`status: done`). Read AGENTS.md, architecture.md, this
+  plan, T01 to T10's draft plans, and the neighbour's kit, tooling, tests and checks.
+- [x] 2026-12-14 21:28 M1: kit and tooling copied from the neighbour, `cpb` renamed `cpm`, the
+  origin note added to every copied file (35 files); `mcp_rebuild.py` and the neighbour's
+  café, stair, street and loop checks not copied.
+- [x] 2026-12-14 21:35 M2: `layout.py` written; `tests/core/test_layout.py` 21 tests green
+  under plain Python (3.14 and 3.8.6: the layout needs no Blender) and in Blender.
+- [x] 2026-12-14 21:45 M3: `materials.steam`, `materials.screen`, `materials.density_socket`,
+  food, fire and parts colours, `anim.FILM_*`, the tag vocabulary; kit demo rendered and looked
+  at (below).
+- [x] 2026-12-14 21:40 M4: stage rewritten for the alley (ground at both levels, moonlight,
+  test wall, ghost masses, the layout diagram), harness `--ghosts` and the `top` view
+  (orthographic), `build.mjs` saves an empty scene with the file browser cleared.
+- [x] 2026-12-14 21:50 M5: twelve scene checks, the gate (with `moves-through-stills` and a
+  strict mode), the per-task check; all twelve pass on toy modules and each fails on a planted
+  fault (Outcomes).
+- [x] 2026-12-14 21:55 Acceptance run (evidence in Outcomes); `status: done`.
 
-Failed repairs to any behaviour: 0.
+Counts at the end: core unit tests 66 passed, 0 failed, 0 skipped (`node scripts/test.mjs
+--module core`, 3.6 s); py-compile 37 files, 0 errors.
+
+Failed repairs to any behaviour: 0. (Two defects of my own found by looking and fixed once
+each: the partial-module skip, and the still markers in the diagram; see Surprises.)
 
 ## 9. Surprises and discoveries
 
+- **Under AgX, brighter neon lowers `dark-with-accents`' bright-and-saturated share** `[O]`.
+  On the toy scene (flat neon panels in all 54 sign slots, hero view): neon strength 30 gave a
+  median luminance of 0.216 (the light floods the walls); 8.0 gave a share of 0.77%; 3.0 gave
+  0.90%; 1.5 with fuller hologram sprites gave 1.5% and a median of 0.027 (pass). The bright
+  panels render pastel, nearly white, in the middle. T06 and T08 should keep sign emission low
+  (about 1.5 to 3) and get glow from bloom, or the 1% target will be hard to meet. The neighbour's
+  note (hologram emission above about 2 turns pastel) holds for neon too.
+- **A case with `needs` met was skipped for a missing optional module** (people-placed without
+  food, seen in a toy run of `check-task T07`). Fixed in `run_checks.py`: the partial-module
+  skip applies only to cases with no `needs`. Shown passing after the fix.
+- **The diagram's still markers enclosed the camera** when the harness rendered from a still's
+  own view with `--massing` (a flat green frame, seen by eye). The marker now sits 0.6 m behind
+  each camera and its aim line starts 1 m ahead.
+- The per-task check writes into `.tmp/<id>/`: running it for a sibling id (to test the
+  selection) creates that sibling's scratch folder; I removed `.tmp/T02/` and `.tmp/T07/`
+  after testing with toy modules.
+- The layout imports under the system `python` (3.8.6) as well as Blender's: `cd src; python
+  -c "from cpm.core import layout; layout.describe()"` prints the whole market.
+
+For the next agents (the orchestrator may carry these to AGENTS.md):
+
+- Headings are degrees counter-clockwise from +X (0 toward the club, 90 north, 180 toward the
+  street, -90 south), not the neighbour's. `layout.yaw(heading, model_front)` turns a model:
+  a figure built facing -Y uses `model_front=-90`.
+- A person's root object goes at the anchor's floor point, also when seated
+  (`Anchor.seat_height` says how high the seat is); `people-placed` reads the root.
+- `cpm_stall` is valued with the slot's name (`s01_wok`), not with "food" or "parts" (T02 and
+  T03's drafts say otherwise); kind and sub-kind come from the layout. People carry three tags
+  on the root: `cpm_person` (anchor), `cpm_role`, `cpm_group`.
+- Steam (atmos) is one object per cooktop tagged `cpm_steam=<cooktop>`; `materials.steam`
+  gives a moving card (texel-snapped; `texels=0` for smooth).
+- Parts count only as origins of objects tagged `cpm_part` or as instances of an instancer
+  tagged `cpm_part`: parts realized into one mesh are not counted.
+
 ## 10. Decision log
+
+- **D1. The market's size, above §5's minimums.** 41 stalls (24 food, 7 of them bars; 17
+  parts), 26 cooktops (two on the two big wok stalls), 28 bar stools of which 20 are filled,
+  5 standing tables, 135 people (26 cooks, 17 merchants, 25 browsers, 20 seated, 6 groups of 3
+  to 6 = 25, 9 in the queue, a bouncer, 12 passers-by), 56 sign slots (54 for signs, 2 for
+  ends), 8 hologram slots, 17 cable spans. Why: "detailed and dense" is the intent; stalls
+  2.0 to 3.6 m with 0.6 to 1.0 m gaps fill both sides from x 3 to 85.5, leaving nooks for
+  groups (north 19.6 to 23.4 and 70.2 to 74.4, south 69.6 to 73.5), two door gaps and the
+  forecourt (x 89 to 96).
+- **D2. Stall positions are computed at import from a per-side sequence** of (sub-kind, width,
+  gap before, options) in `layout.py`; that sequence is the frozen data. `describe()` prints
+  the resulting table. Why: one place to read and no arithmetic slips between neighbours.
+- **D3. Zones by share, not by walls**: food is at least 70% of the stalls whose middle is at x
+  < 33, parts at least 70% for x 33 to 66, food at least 85% from 66 on with 5 of the 7 bars;
+  13 food/parts seams along the two sides ("alongside"). Tested.
+- **D4. Inside a stall**: `back` (0 to 0.45 m from the face), `work` (0.45 to 1.3, where the
+  cook or merchant stands, 0.2 m in from the ends), `counter` (1.3 to 2.0 at the aisle, top
+  0.95 m); awning overhang 0.35 m; cooktops on the counter's middle line (on a bar, at x0 +
+  0.7); stools 0.4 m into the aisle, 0.6 m apart. Free floor for anchors = outside every stall
+  footprint, table and the club entrance, except a cook's or merchant's own `work` box.
+- **D5. The heading convention** is the standard one (0 = +X, counter-clockwise), since the
+  alley runs along X; the neighbour's (0 = facing -Y) suited a street facade.
+- **D6. The market sign and the club sign are SIGN_SLOTS filled by `ends`** (`market_sign`,
+  `club_sign`); `MARKET_SIGN` is the first of them. T04's and T06's drafts left it to the layout.
+- **D7. Checks with `partial` modules.** `alley-frame` (buildings, ends), `food-stalls` (food,
+  people, atmos), and the optional parts of `people-placed` (food: stools), `neon-holo` (ends:
+  its two slots) and `rain-and-fog` (alley: wet ground) check what is present and qualify a
+  pass by what is not. Why: each scene task's per-task check then checks its own part of a
+  shared case (T01 and T04 share `alley-frame`, T02, T07 and T08 share `food-stalls`), without
+  growing the cases beyond §6.
+- **D8. A strict gate.** Without `--allow-missing`, a skipped scene check fails ("skipped, and
+  the gate does not allow it"), and so does a missing `showcase/check_moves.py`.
+- **D9. Thresholds I set (targets, movable with an entry here):** `alley-frame` height 30 m,
+  face run and road-to-club 80 m, 2 moving vehicles over one second; `food-stalls` cooktop
+  within 0.3 m, steam within 0.6 m across and rising 0.5 m, moving over 12 frames;
+  `parts-stalls` at least 2 bins a stall each holding at least 6 parts; `people-placed` within
+  0.3 m across and 0.5 m up, at least 40 faces a person, counts from §5; `neon-holo` 40 slots
+  of coloured neon (saturation 0.6), 6 animated holograms; `rain-and-fog` fog density 0.005,
+  rain of 50 points moving at frames 1, 1081 and 2153 (start, middle, end of the film's 2,160
+  frames); `low-poly` 3,000 faces an object, 1,200,000 in the scene.
+- **D10. Density is reported, not decided**: `alley-frame`'s note counts props (objects or
+  instances tagged `cpm_prop`), neon, holograms and people against §5; no case fails on them
+  (§1: density is judged by eye; §6 has no density case).
+- **D11. `neon-holo` merges the neighbour's `neon-present` and `holo-animated`** into the one
+  case §6 names, keeping both halves' planted-fault lessons (white neon does not count; a
+  frame index must reach the sprite sheet through inputs its nodes read).
+- **D12. The `cpb` grep.** §2 asks each copied file to name its origin path, and those paths
+  contain `cpb` (`src/cpb/core/anim.py`); the acceptance line asks for no `cpb` string. I kept
+  the provenance: `grep -rni cpb src scripts tests` finds only the 14 origin-note lines that name a `src/cpb/` or `cpb_checks.py` path (and
+  ignored `__pycache__` files); no identifier, tag, collection or variable says `cpb`.
+- **D13. The steam card is snapped to texels** (24 cells across by default) so it matches the
+  pixel look; `texels=0` gives the smooth card.
+- **D14. `moves-through-stills` interface** (the gate runs T10's script):
+  `blender -b <built.blend> -Y --python-exit-code 1 -P showcase/check_moves.py -- --result
+  <json> --root <repo>`; exit 0 passes; `{"note": "..."}` in the result file is printed.
 
 ## 11. Contract change requests
 
+None.
+
 ## 12. Outcomes and retrospective
+
+**Delivered (frozen now):** `src/cpm/core/` (layout, palette, pixel, font, materials, geom,
+anim, scene, render, runner, stage), `src/build.py`, `src/harness.py`, `tests/run_tests.py`,
+`tests/core/` (11 files, 66 tests), `tests/checks/` (framework, runner, 12 cases in
+`checks_r1/r2/r3/r4/r5/r6/r10.py`), `scripts/` (gate, check-task, build, harness, test,
+py-compile, `lib/`), `stack.json` unchanged.
+
+**Acceptance, each run by me on 2026-12-14:**
+
+| Item | Result |
+|---|---|
+| `node scripts/plans-check.mjs --unowned` | OK |
+| `node scripts/test.mjs --module core` | 66 passed, 0 failed, 0 skipped (3.6 s) |
+| `node scripts/gate.mjs --allow-missing` | exit 0, `GATE PASS in 10.9 s`; qualifications list the 9 modules as not present, the 10 skipped cases with their reasons, and `showcase/check_moves.py not present (T10)` |
+| `node scripts/gate.mjs` | exit 1, `GATE FAIL in 10.7 s: modules-present, scene-checks, moves-through-stills,` and the 10 skipped cases |
+| Under the evidence runner's variables (`GCG_RUN_ID`, `GCG_RESULT`) | a `gcg-result/1` file: environment {blender 5.2.2, device, platform, node, mode}; 19 cases (7 members, 12 scene checks) |
+| `node scripts/check-task.mjs T00` | PASS in 13.9 s (py-compile, 66 unit tests, build, 4 cases: 2 pass, 2 skip on an empty scene, preview) |
+| Toy modules (`.tmp/T00/toys`, all nine) through the gate: `--allow-missing --extra-modules .tmp/T00/toys` | GATE PASS in 13.3 s: all 12 scene checks pass (568 objects) |
+| `harness --only none --view hero` and `--view top` | rendered and looked at (below) |
+| `.blend` scan | the saved `build/cyberpunk_market.blend`, the gate's and a 6 MB toy build hold neither the account name, the machine name, a `Users` folder nor `Documents` (counts 0) |
+| `cpb` | see D12 |
+
+**Each scene check failing on a scratch scene built to lack its subject** (`node
+.tmp/T00/plant.mjs`: toy modules with one fault switched on, built, then the one case run on
+the saved file in a fresh Blender that does not allow scripts; 15 of 15 failed):
+
+| Case | How it was made to fail | Message it printed |
+|---|---|---|
+| file-reopens | a building part with a driver whose expression calls `len()` | `object buildings.mass_s1: driver on location needs Python ("len('ab') * 0")` |
+| cameras-render | both still cameras at the hero camera | `shot_club and shot_hero are the same picture (mean difference 0.0000)` |
+| alley-frame | every building mass 20 m high | `the south building stands 20.0 m < 30; the north building stands 20.0 m < 30` |
+| alley-frame | the vehicles not animated | `0 moving vehicles (of 2 tagged) < 2` |
+| food-stalls | food stalls without cooktops | `s01_wok_a: no cooktop; s01_wok_b: no cooktop; ... (+20 more)` |
+| food-stalls | steam cards with a plain, unanimated material | `steam does not move over 26 cooktops, e.g. s01_wok_a` |
+| parts-stalls | the bins built empty | `s05_chips: 0 bins holding at least 6 parts < 2; ... (+11 more)` |
+| people-placed | nobody on the bar stools | `no person at seated_s04_noodles_seat1; ... (+15 more)` |
+| neon-holo | every sign slot lit with white neon | `coloured neon (saturation >= 0.6) in 2 sign slots < 40; 2 of 56 emissive tubes coloured` |
+| rain-and-fog | the rain not animated | `atmos.rain does not move at frame 1 (0.00000 m in 7 frames); ... at frame 1081 ...; ... at frame 2153 ...` |
+| rain-and-fog | the alley floor dry (plain material) | `no wet ground material in the alley` |
+| dark-with-accents | a bright white sky | `median luminance 0.248 > 0.12; bright saturated share 0.0097 < 0.01` |
+| pixel-textures | the building texture sampled Linear | `material buildings.wall: cpm_tex samples Linear` |
+| low-poly | a Subdivision modifier on a building mass | `buildings.mass_n1 has a SUBSURF modifier` |
+| rebuild-from-source | a material named without a module prefix | `material Material.toy has no module prefix` |
+
+**What I looked at and what I saw:**
+
+- `.tmp/T00/top.png` (`--view top`, 1920x360, orthographic): stalls down both sides of the
+  aisle, food orange and parts blue, interleaved; counters along the aisle edge with red
+  cooktops; yellow stools on the aisle side of the bars (one near the street end, the rest near
+  the club); pink groups in the three nooks and around the two aisle tables near the club; the
+  magenta queue along the south wall at the club end with the red bouncer by the door; white
+  passers in the aisle; green browsers in front of stalls; the still cameras' markers and aim
+  lines; grey cable spans across. It reads as a market (the human check of §6).
+- `.tmp/T00/hero.png` (`--only none --view hero`): the two ghost buildings as a dark canyon,
+  the stepped slot of sky, the club's ghost closing the far end, the floor faintly lit.
+- `.tmp/T00/hero_massing.png` (hero with the diagram): the same canyon with stalls, people
+  markers, pink sign panels on both faces and blades, cyan hologram volumes over the aisle,
+  cable spans and the market sign's bar at the frame's bottom edge.
+- `.tmp/T00/kit_demo_f001.png` and `_f061.png` (the test wall with the new materials, wide):
+  the test wall's texels crisp, its glyphs not mirrored; the screen plays its sheet (OK0 to OK2
+  at frame 1, OK3 to OK5 at frame 61); the hologram's bar moved; the neon tube pink but pale;
+  the steam a grey cloud of square cells over the pot, its shape different between the frames.
+- `.tmp/gate/pictures/shot_hero.png` of the toy scene at neon 30 (bright walls, pastel panels),
+  which led to the first Surprise.
+
+**Not verified:**
+
+- The gate's time on the real scene (10 minutes budget): 11 s now with nothing built and 13 s
+  on the toy scene; the build, the rain probes (six frame changes) and ten still cameras at
+  480x270 will cost more. Not known until the wave.
+- `moves-through-stills` has never run: T10 writes `showcase/check_moves.py` (interface D14).
+- The checks have read only toy modules: a real module may meet a case in a way the toys did
+  not (for example parts realized into one mesh, or steam made as one instancer for all
+  cooktops, which the tags in Surprises rule out).
+- The stage under `--atmos` (no atmos module yet); the layout's stills from the real scene
+  (T09 refines them); the `.gcg/contract.json` registration (the orchestrator's).
+
+**Retrospective:** copying the neighbour's kit took minutes; the time went to the layout and
+to checks that each scene task can run on its own part (partial modules). The toy modules
+proved worth it twice over: they showed every case can pass, and they found the partial-skip
+defect before any sibling met it.
