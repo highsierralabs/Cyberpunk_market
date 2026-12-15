@@ -190,7 +190,7 @@ Renders write only `renders/` and the release directory given; re-running replac
   (mouth, wok, noodle_bar, grill_smoke) and must be rendered again: T10's.
 - [x] 2026-12-15 00:30 Done. No Blender or Node process of this task left running.
 
-- [x] 2026-12-15 03:10 (orchestrator, from the stranger's pass) `release-stills` now reads each still's header (the bytes before the first start-of-scan marker) for Blender's stamp keys, a drive path or a home-folder path, and names the kind, never the text. It fails on the ten stills of 00:28 (each carries the stamp) and passes on two stills rendered at 480x270 from a build with T00's fix (`.tmp/orch/meta/`). The release build in T12 renders the stills again.
+- [x] 2026-12-15 03:02 (orchestrator, from the stranger's pass) `release-stills` now reads each still's header (the bytes before the first start-of-scan marker) for Blender's stamp keys, a drive path or a home-folder path, and names the kind, never the text. It fails on the ten stills of 00:28 (each carries the stamp) and passes on two stills rendered at 480x270 from a build with T00's fix (`.tmp/orch/meta/`). The release build in T12 renders the stills again.
 
 Failed repairs to any behaviour: 0.
 
