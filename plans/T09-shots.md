@@ -1,7 +1,7 @@
 ---
 id: T09-shots
 title: The stills - cameras, render settings, render and release tools
-status: draft
+status: ready
 depends_on: [T00, T01, T02, T03, T04, T05, T06, T07, T08]
 owns: [plans/T09-shots.md, src/cpm/shots/**, tests/shots/**, tools/**]
 reads: [architecture.md, AGENTS.md, src/cpm/**]
@@ -41,6 +41,21 @@ tools that render them at 4K and build the release files, and the release check.
   writes the figures here: they set the film's samples (T10) and the release's render time
   (T12). At most 25 s a frame (§5); if over, say which module costs what (render with
   `--skip`) and report to the orchestrator before changing anything outside your paths.
+
+- Facts from wave 1 (`AGENTS.md`, the run log 22:47): the whole scene builds in about 13 s
+  (5,273 objects); a 1080p frame at 32 samples took 13.5 s (hero) and 13.9 s (wok) on a quiet
+  GPU (T08); the gate passes over the whole scene in 93 s with the layout's hero view standing
+  in for the missing cameras. The `.blend` of the whole scene is 91 to 92 MB uncompressed:
+  `release-build` saves the released file compressed (`compress=True`), which must stay under
+  GitHub's 100 MB file limit with room; record its size.
+- Framing notes from the executors (`plans/T11-polish.md` P6, P7): a passer-by
+  (`passer_02`, x 17.8) stands 0.8 m from the `noodle_bar` rough camera and fills its right
+  edge; the rough hero shows the market sign's truss and arch across its foot and no traffic.
+  Compose round both. The hero is the closing shot's landing: the whole market down the alley
+  to the club's glow, with the market's sign readable.
+- T10 runs beside this task, writing the film's moves and render driver against the layout's
+  rough stills until your cameras exist. Its renders are kept tiny; still, say in your timing
+  figures whether another Blender was running.
 
 ## 3. Scope
 

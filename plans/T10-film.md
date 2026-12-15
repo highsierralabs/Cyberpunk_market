@@ -78,14 +78,67 @@ As built in M1 (the sound):
 
 ## 5. Plan of work
 
-M1 (beside the wave): the sound. The sources chosen, licences read, files copied in with
-checksums and credits; the stems cut, filtered (the club low-passed and reverberated as if
-heard through walls, the traffic distant), and the level model written against a stand-in
-timeline from the layout's `STILLS` places; measured (loudness, continuity, levels by
-shot). M2 (after T09): the moves around each still, `--check` for anything within 0.5 m of
-a camera and clip planes, contact sheets of each shot's start, middle and end. M3: the
-preview film at 960x540 rendered, mixed and assembled, watched through and every dissolve
-read frame by frame. M4: the film check, each case shown failing once.
+M1 (beside the wave, done 2026-12-14): the sound. The sources chosen, licences read, files
+copied in with checksums and credits; the stems cut, filtered and levelled, and the level
+model written against a stand-in timeline from the layout's `STILLS` places; measured.
+
+M2 (beside T09, written by the orchestrator 2026-12-14 22:50 for the second executor): the
+film's machinery, against the stills' cameras as they stand.
+- **Poses.** The render driver reads each still's camera from the built `.blend` (objects
+  tagged `cpm_shot=<name>`: location, rotation, lens, clip start), falling back to the
+  layout's rough `STILLS` when a camera is missing, and says which it used. T09 is composing
+  the cameras at the same time: do not depend on their exact poses; read them every run.
+- **The timeline** (`architecture.md` §3 "The film", D-07, D-08; `core.anim.FILM_SHOT`,
+  `FILM_DISSOLVE`, `FILM_CLOSE`): the stills in `layout.STILLS` order; each of the first nine
+  a clip of 192 frames, consecutive clips overlapping 24 frames (the dissolve); the closing
+  clip 432 frames: 24 frames still under its dissolve, a pull-back of 144 frames (about 6 s,
+  eased) that lands exactly on the hero's pose, 240 frames held on the hero (10 s in full),
+  and the film's 24-frame fade-out after them. The film is 1,944 frames (81.0 s); 2,160 frames
+  are rendered. The scene frame of a film frame is the film frame itself (from 1), so two
+  shots that overlap in a dissolve render the same moment of the rain, steam and holograms.
+- **The moves.** Each of the first nine shots is a slow move whose middle frame is its
+  still's pose exactly: a push, a truck (sideways), an orbit round the subject, a crane, a
+  slow pan; chosen per shot for its subject, small (about 0.5 to 1.5 m, or 5 to 10 degrees,
+  over the 8 s), eased so it never starts or stops dead inside the clip. The closing shot
+  opens on its own close framing of something at the centre of the hero's frame (not the
+  ninth shot's subject: D-08), held still for its first 24 frames, then pulls back and
+  up to the hero. Posed per frame in Python; nothing is keyframed or saved into the file.
+  The clip start follows the pose (wall samples dense in height when a camera stands behind
+  a wall: `AGENTS.md`).
+- **`--check`** on the poses: nothing within 0.5 m of a camera (people, props, awnings,
+  cables; name what is near), and the clip planes. Contact sheets of each shot's first,
+  middle and last frame at low resolution, looked at.
+- **`timeline.json`** in the shape of section 4, with every frame's camera position (the mix
+  reads it; the stand-in goes out of use).
+- **`showcase/check_moves.py`**: the gate's `moves-through-stills` member, by T00's interface
+  (`plans/T00-foundation.md` D14: `blender -b <built.blend> -Y --python-exit-code 1 -P
+  showcase/check_moves.py -- --result <json> --root <repo>`; exit 0 passes): each shot's
+  middle pose equals its still camera's pose in the built file (location within 1 mm,
+  rotation within 0.01 degree, lens equal), and the closing shot's last travelling frame and
+  its hold equal the hero's. Shown failing once on a doctored pose.
+- **`render`**: renders the timeline's frames from a built `.blend` (default
+  `build/cyberpunk_market.blend`) into `renders/film/<shot>/frame_NNNN.png`, resumable
+  (`--skip-existing`), with `--res`, `--samples`, `--shots`, `--every N` for a quick look; it
+  never saves the file. Frames shared by a dissolve are rendered once per shot (two cameras).
+- **`assemble`**: the dissolves (a linear cross-fade of the two shots' own frames), a 1 s
+  fade-in from black at the start and the 1 s fade-out at the end, H.264 High `yuv420p`, BT.709
+  tags, 24 fps, at a bit rate that keeps the full film under 95 MB, AAC 48 kHz stereo 192 kb/s
+  from the mix, `+faststart`; `--out FILE`.
+- **`release-film`** in `check`: the video stream (1920x1080 in full mode, the preview's size
+  in preview mode, 24 fps, H.264, the timeline's frame count and length); each shot's middle
+  lit (not black) and different from its neighbours'; each dissolve's frames read against the
+  two shots' own rendered frames at the same moment, so a double image or a misplaced
+  framing shows as a difference above the blend's; the hold's frames differ from frame to
+  frame only at the rain's level and the pull-back's do change. Each part shown failing once
+  on a doctored copy (a dissolve made from a shifted frame, a hold that drifts, a missing
+  shot, a black shot).
+- Prove it all end to end on a tiny film (for example 320x180, 4 samples, every frame of two
+  or three shots and every 8th of the rest held): not the preview. Keep every render small:
+  T09 is timing frames on the same GPU.
+
+M3 (after T09's cameras are committed): the preview film at 960x540 and low samples, all
+frames, mixed from its real timeline and assembled; `check` passes in preview mode; watched
+through, and every dissolve read frame by frame against its two shots.
 
 ## 6. Validation and acceptance
 
