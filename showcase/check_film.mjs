@@ -1,0 +1,328 @@
+// The film check's `release-film` case (architecture.md §6, R8; T10 M2): the film read back
+// as pixels against the timeline and the shots' own rendered frames.
+//
+// Parts:
+//   video-stream     H.264 High yuv420p, 24 fps, BT.709 tags, the timeline's frame count and
+//                    length, +faststart; 1920x1080 and at most 95 MB (a preview: the rendered
+//                    frames' size, said as a qualification)
+//   shots-lit        each shot's still frame lit (not black) and different from its neighbours'
+//   dissolves        every dissolve frame equals the cross-fade of the two shots' own frames at
+//                    the same moment (film.mjs dissolveWeight) within the film's own coding error
+//                    (a shifted, missing or misplaced frame shows as a difference above it)
+//   no-double-image  at a quarter, half and three quarters of each dissolve, the two shots'
+//                    own frames are either the same picture or pictures that small shifts do
+//                    not bring together tile by tile (two framings of one subject a little
+//                    apart show as a double image)
+//   hold-and-pull    the hero's 10 s hold changes from frame to frame and from its start to any
+//                    later frame only at the level of the rain and the scene's loops, and the
+//                    pull-back before it does change
+// The frames are compared at an analysis size (the film's, at most 480 wide; the double image
+// at 160 wide), as mean absolute differences of 8-bit RGB over 255.
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { FRAMES_DIR, VIDEO, decodeFrames, decodeVideo, dissolveWeight, fillSequence, frameSize } from './film.mjs';
+import { probe } from './sound.mjs';
+
+export const FILM = {
+  fullRes: [1920, 1080],
+  analysisWidth: 480,
+  litMean: 0.02,
+  litP99: 0.2,
+  differ: 0.03,
+  dissolveFactor: 2.0,
+  dissolveMargin: 0.004,
+  ghostWidth: 160,
+  ghostShift: 12,
+  ghostSame: 0.012,
+  ghostTiles: [4, 3],
+  ghostRatio: 0.5,
+  holdJump: 3.0,
+  holdDrift: 2.0,
+  holdMargin: 0.003,
+  pullStep: 12,
+  pullFactor: 2.0,
+};
+
+const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : String(v));
+const f4 = (v) => (Number.isFinite(v) ? v.toFixed(4) : String(v));
+
+function mad(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+  return s / (a.length * 255);
+}
+
+/** Mean absolute difference between a frame and the blend a*(1-w) + b*w. */
+function madBlend(f, a, b, w) {
+  let s = 0;
+  for (let i = 0; i < f.length; i++) s += Math.abs(f[i] - (a[i] * (1 - w) + b[i] * w));
+  return s / (f.length * 255);
+}
+
+function lumaStats(buf) {
+  const n = buf.length / 3;
+  const hist = new Uint32Array(256);
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const y = 0.2126 * buf[i * 3] + 0.7152 * buf[i * 3 + 1] + 0.0722 * buf[i * 3 + 2];
+    sum += y;
+    hist[Math.min(255, Math.round(y))]++;
+  }
+  let c = 0;
+  let p99 = 255;
+  for (let v = 0; v < 256; v++) {
+    c += hist[v];
+    if (c >= 0.99 * n) { p99 = v; break; }
+  }
+  return { mean: sum / n / 255, p99: p99 / 255 };
+}
+
+/** Luma at w/k x h/k by box averaging an rgb24 frame of w x h (k integer). */
+function grayDown(buf, [w, h], k) {
+  const W = Math.floor(w / k);
+  const H = Math.floor(h / k);
+  const out = new Float32Array(W * H);
+  for (let y = 0; y < H * k; y++) {
+    for (let x = 0; x < W * k; x++) {
+      const i = (y * w + x) * 3;
+      out[Math.floor(y / k) * W + Math.floor(x / k)] += 0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2];
+    }
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= k * k * 255;
+  return { g: out, W, H };
+}
+
+/** Two pictures in a grid of tiles over the inner region (R from each edge): for each tile
+ *  its difference unshifted (u) and the least difference a shift within R (not zero) gives
+ *  (best). A tile of one subject seen twice a little apart has best well under u; a tile of
+ *  two different subjects has not. Returns the tiles whose u is over `same`, with their
+ *  ratio best / u, sorted by ratio, and how many tiles there were. */
+function tileShifts(a, b, R, cols, rows, same) {
+  const { W, H } = a;
+  const tw = Math.floor((W - 2 * R) / cols);
+  const th = Math.floor((H - 2 * R) / rows);
+  const diff = (x0, y0, dx, dy) => {
+    let s = 0;
+    for (let y = y0; y < y0 + th; y++) {
+      for (let x = x0; x < x0 + tw; x++) s += Math.abs(a.g[y * W + x] - b.g[(y + dy) * W + x + dx]);
+    }
+    return s / (tw * th);
+  };
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = R + c * tw;
+      const y0 = R + r * th;
+      const u = diff(x0, y0, 0, 0);
+      if (u <= same) continue;
+      let best = Infinity;
+      let at = [0, 0];
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          if (!dx && !dy) continue;
+          const d = diff(x0, y0, dx, dy);
+          if (d < best) { best = d; at = [dx, dy]; }
+        }
+      }
+      out.push({ u, best, ratio: best / u, at, tile: [c, r] });
+    }
+  }
+  return { tiles: out.sort((p, q) => p.ratio - q.ratio), count: cols * rows };
+}
+
+/** moov before mdat at the top level of an MP4. */
+function faststart(file) {
+  const fd = openSync(file, 'r');
+  try {
+    const size = statSync(file).size;
+    let pos = 0;
+    const h = Buffer.alloc(16);
+    while (pos + 8 <= size) {
+      readSync(fd, h, 0, 16, pos);
+      let len = h.readUInt32BE(0);
+      const type = h.toString('latin1', 4, 8);
+      if (type === 'moov') return true;
+      if (type === 'mdat') return false;
+      if (len === 1) len = Number(h.readBigUInt64BE(8));
+      if (len < 8) return false;
+      pos += len;
+    }
+    return false;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function finish(id, parts, qualifications) {
+  const failed = parts.filter((p) => !p.pass);
+  for (const p of parts) console.log(`[showcase]    ${p.pass ? 'ok  ' : 'FAIL'} ${id} / ${p.name}: ${p.note}`);
+  const note = failed.length
+    ? `${failed.length} of ${parts.length} parts failed: ${failed.map((p) => `${p.name} (${p.note})`).join('; ')}`
+    : `${parts.length} parts pass: ${parts.map((p) => p.name).join(', ')}`;
+  return { id, outcome: failed.length ? 'fail' : 'pass', note, qualifications };
+}
+
+export async function releaseFilm({ film, tl, framesDir = FRAMES_DIR, preview = false, log = console.log }) {
+  const id = 'release-film';
+  const parts = [];
+  const quals = [];
+  if (tl.standin) {
+    return finish(id, [{ name: 'timeline', pass: false, note: 'a stand-in timeline: the film is checked against the render driver\'s' }], quals);
+  }
+  const seqDir = join(framesDir, '_seq');
+  const src = fillSequence(tl, framesDir, seqDir);
+  const held = tl.shots.filter((s) => src[s.name].held).map((s) => `${s.name} ${src[s.name].rendered}/${s.frames}`);
+  if (held.length) quals.push(`frames not rendered are held from the last rendered one: ${held.join(', ')}`);
+  const res = preview ? frameSize(seqDir, tl) : FILM.fullRes;
+  if (preview) quals.push(`preview: checked at the rendered size ${res[0]}x${res[1]}, not 1920x1080`);
+
+  // --- video-stream
+  const p = probe(film);
+  const v = p?.streams?.find((s) => s.codec_type === 'video');
+  const fps = v ? (([a, b]) => a / b)(String(v.r_frame_rate).split('/').map(Number)) : Number.NaN;
+  const dur = Number(p?.format?.duration);
+  const size = statSync(film).size;
+  const fst = faststart(film);
+  const streamOk = !!v && v.codec_name === 'h264' && v.profile === 'High' && v.pix_fmt === 'yuv420p'
+    && Math.abs(fps - tl.fps) < 1e-6 && v.width === res[0] && v.height === res[1]
+    && v.color_primaries === 'bt709' && v.color_transfer === 'bt709' && v.color_space === 'bt709'
+    && Math.abs(dur - tl.seconds) <= 0.05 && fst && (preview || size <= VIDEO.maxBytes);
+  // The frames, decoded once.
+  const aw = Math.min(res[0], FILM.analysisWidth);
+  const an = [aw, Math.round((aw * res[1]) / res[0])];
+  const want = new Map();
+  const mids = tl.shots.map((s) => s.start + s.meets);
+  for (const f of mids) want.set(f, null);
+  const D = tl.dissolve;
+  for (let k = 1; k < tl.shots.length; k++) for (let j = 0; j < D; j++) want.set(tl.shots[k].start + j, null);
+  const hero = tl.shots[tl.shots.length - 1];
+  const [h0, h1] = hero.hold;
+  const pull0 = hero.start + (hero.params?.lead ?? tl.dissolve) - 1;
+  const pullFrames = [];
+  for (let f = pull0; f < hero.arrive; f += FILM.pullStep) pullFrames.push(f);
+  pullFrames.push(hero.arrive);
+  for (const f of pullFrames) want.set(f, null);
+  const hold12 = [];
+  for (let f = h0; f <= h1; f += FILM.pullStep) hold12.push(f);
+  for (const f of hold12) want.set(f, null);
+  const holdFF = [];
+  const holdDrift = [];
+  let prev = null;
+  let first = null;
+  let n = 0;
+  try {
+    n = await decodeVideo(film, an, (i, buf) => {
+      const f = i + 1;
+      if (want.has(f)) want.set(f, buf);
+      if (f >= h0 && f <= h1) {
+        if (prev) holdFF.push({ f, d: mad(prev, buf) });
+        if (f === h0) first = buf;
+        else if ((f - h0) % 60 === 0 || f === h1) holdDrift.push({ f, d: mad(first, buf) });
+        prev = buf;
+      }
+    });
+  } catch (e) {
+    parts.push({ name: 'video-stream', pass: false, note: `cannot decode: ${e.message}` });
+    return finish(id, parts, quals);
+  }
+  parts.push({
+    name: 'video-stream', pass: streamOk && n === tl.total,
+    note: `${v?.codec_name} ${v?.profile} ${v?.width}x${v?.height} ${v?.pix_fmt} ${f3(fps)} fps ${v?.color_primaries}/${v?.color_transfer}/${v?.color_space}, `
+      + `${n} frames (timeline ${tl.total}), ${f3(dur)} s (${f3(tl.seconds)}), ${(size / 1e6).toFixed(2)} MB${preview ? '' : ` (at most ${VIDEO.maxBytes / 1e6})`}, faststart ${fst}`,
+  });
+  const frame = (f) => want.get(f);
+  if (n !== tl.total) {
+    for (const name of ['shots-lit', 'dissolves', 'no-double-image', 'hold-and-pull']) {
+      parts.push({ name, pass: false, note: `not read: the film has ${n} frames, the timeline ${tl.total}` });
+    }
+    return finish(id, parts, quals);
+  }
+
+  // --- shots-lit: the film's still frames; and the coding error, film against its own source
+  const own = (s, f) => decodeFrames(seqDir, s.name, f, 1, an)[0];
+  const coding = [];
+  const lit = [];
+  tl.shots.forEach((s, k) => {
+    const f = mids[k];
+    const st = lumaStats(frame(f));
+    lit.push(st);
+    coding.push(mad(frame(f), own(s, f)));
+  });
+  const nd = mids.slice(1).map((f, k) => mad(frame(mids[k]), frame(f)));
+  const litOk = lit.every((s) => s.mean > FILM.litMean && s.p99 > FILM.litP99) && nd.every((d) => d > FILM.differ);
+  parts.push({
+    name: 'shots-lit', pass: litOk,
+    note: `mean/p99 luma ${tl.shots.map((s, k) => `${s.name} ${f3(lit[k].mean)}/${f3(lit[k].p99)}`).join(', ')}; `
+      + `next shot differs by ${nd.map(f3).join(', ')} (lit: mean over ${FILM.litMean} and p99 over ${FILM.litP99}; differ over ${FILM.differ})`,
+  });
+
+  // --- dissolves: every dissolve frame against the cross-fade of the two shots' own frames
+  const E = Math.max(...coding);
+  const tol = Math.max(FILM.dissolveFactor * E, E + FILM.dissolveMargin);
+  const worst = [];
+  const ghosts = [];
+  for (let k = 1; k < tl.shots.length; k++) {
+    const A = tl.shots[k - 1];
+    const B = tl.shots[k];
+    const fa = decodeFrames(seqDir, A.name, B.start, D, an);
+    const fb = decodeFrames(seqDir, B.name, B.start, D, an);
+    let w = { d: -1, j: 0 };
+    for (let j = 0; j < D; j++) {
+      const d = madBlend(frame(B.start + j), fa[j], fb[j], dissolveWeight(j, D));
+      if (d > w.d) w = { d, j };
+    }
+    worst.push({ name: `${A.name}>${B.name}`, ...w, f: B.start + w.j });
+    // --- no-double-image: the two shots' own frames at 1/4, 1/2, 3/4 of the dissolve
+    let g = null;
+    for (const j of [D / 4, D / 2, (3 * D) / 4].map(Math.round)) {
+      const k2 = Math.round(an[0] / FILM.ghostWidth);
+      const t = tileShifts(grayDown(fa[j], an, k2), grayDown(fb[j], an, k2), FILM.ghostShift, ...FILM.ghostTiles, FILM.ghostSame);
+      // Half the tiles or more alike (u under ghostSame): the same picture, a matched join.
+      const med = t.tiles.length >= t.count / 2 ? t.tiles[Math.floor(t.tiles.length / 2)].ratio : Number.NaN;
+      const bad = Number.isFinite(med) && med < FILM.ghostRatio;
+      const shift = t.tiles.length ? t.tiles[0].at : [0, 0];
+      if (!g || bad || (!g.bad && Number.isFinite(med) && !(med >= g.med))) g = { med, n: t.tiles.length, bad, shift, f: B.start + j };
+      if (bad) break;
+    }
+    ghosts.push({ name: `${A.name}>${B.name}`, ...g });
+  }
+  const badD = worst.filter((x) => x.d > tol);
+  parts.push({
+    name: 'dissolves', pass: !badD.length,
+    note: `${worst.length} dissolves, ${D} frames each, against the cross-fade of the shots' own frames: worst ${worst.map((x) => `${x.name} ${f4(x.d)}`).join(', ')}; `
+      + `tolerance ${f4(tol)} (the film's coding error on the still frames ${f4(Math.min(...coding))} to ${f4(E)})`
+      + (badD.length ? `; OVER at ${badD.map((x) => `${x.name} frame ${x.f}`).join(', ')}` : ''),
+  });
+  const badG = ghosts.filter((x) => x.bad);
+  parts.push({
+    name: 'no-double-image', pass: !badG.length,
+    note: `the two shots' own frames as luma at ${FILM.ghostWidth} wide in ${FILM.ghostTiles.join(' x ')} tiles, each tile's least difference `
+      + `under a shift within ${FILM.ghostShift} px over its difference unshifted, median over the tiles that differ: `
+      + `${ghosts.map((x) => `${x.name} ${Number.isFinite(x.med) ? x.med.toFixed(2) : 'same picture'}`).join(', ')}; `
+      + `a double image: a median under ${FILM.ghostRatio}`
+      + (badG.length ? `; DOUBLE at ${badG.map((x) => `${x.name} frame ${x.f} (median ${x.med.toFixed(2)}, shift ${x.shift.join(',')})`).join(', ')}` : ''),
+  });
+
+  // --- hold-and-pull
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : Number.NaN; };
+  const rain = med(holdFF.map((x) => x.d));
+  const jump = holdFF.reduce((m, x) => (x.d > m.d ? x : m), { d: -1, f: 0 });
+  const drift = holdDrift.reduce((m, x) => (x.d > m.d ? x : m), { d: -1, f: 0 });
+  const steps12 = hold12.slice(1).map((f, k) => mad(frame(hold12[k]), frame(f)));
+  const level12 = med(steps12);
+  const pulls = pullFrames.slice(1).map((f, k) => ({ f, d: mad(frame(pullFrames[k]), frame(f)) }));
+  const q = Math.floor(pulls.length / 4);
+  const midPull = pulls.slice(q, pulls.length - q);
+  const pullMin = midPull.reduce((m, x) => (x.d < m.d ? x : m), { d: Infinity, f: 0 });
+  const jumpOk = jump.d <= FILM.holdJump * rain + FILM.holdMargin;
+  const driftOk = drift.d <= FILM.holdDrift * level12 + FILM.holdMargin;
+  const pullOk = pullMin.d > FILM.pullFactor * level12;
+  parts.push({
+    name: 'hold-and-pull', pass: jumpOk && driftOk && pullOk,
+    note: `hold frames ${h0}-${h1}: frame to frame median ${f4(rain)}, largest ${f4(jump.d)} at ${jump.f} (at most ${FILM.holdJump}x + ${FILM.holdMargin})${jumpOk ? '' : ' JUMP'}; `
+      + `from its first frame largest ${f4(drift.d)} at ${drift.f} against the hold's ${FILM.pullStep}-frame level ${f4(level12)} (at most ${FILM.holdDrift}x + ${FILM.holdMargin})${driftOk ? '' : ' DRIFT'}; `
+      + `pull-back ${pull0}-${hero.arrive} in ${FILM.pullStep}-frame steps ${pulls.map((x) => f3(x.d)).join(' ')}, its middle half at least ${f4(pullMin.d)} (over ${FILM.pullFactor}x the hold's)${pullOk ? '' : ' STILL'}`,
+  });
+  log(`[showcase] release-film read ${n} frames at ${an[0]}x${an[1]}`);
+  return finish(id, parts, quals);
+}

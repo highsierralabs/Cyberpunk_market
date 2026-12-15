@@ -3,33 +3,105 @@
 //
 // Adapted from Cyberpunk_building (MIT), showcase/showcase.mjs, 2026-12-14.
 //
+//   node showcase/showcase.mjs render [--blend FILE] [--preview] [--res WxH] [--samples N]
+//       [--shots a,b] [--every N] [--full a,b] [--out DIR] [--skip-existing] [--check]
+//       [--contact DIR] [--timeline FILE|none]
+//       the film's frames from a built .blend (default build/cyberpunk_market.blend, never saved)
+//       into DIR/<shot>/frame_NNNN.png (default renders/film), NNNN the timeline frame, by
+//       showcase/render_showcase.py; full mode 1920x1080 at 32 samples, --preview 960x540 at 8.
+//       It writes showcase/timeline.json on every run. --every N renders every Nth frame of each
+//       shot (with its first, still and last frames) except the shots named in --full; the
+//       assembly holds the frames left out. --check renders nothing and reports each shot's
+//       travel and anything within 0.5 m of the camera; --contact DIR renders each shot's
+//       first, still and last frames
+//   node showcase/showcase.mjs timeline [--blend FILE] [--timeline FILE]
+//       showcase/timeline.json alone, from the still cameras in the file (no render)
 //   node showcase/showcase.mjs timeline-standin [--out FILE]
 //       a stand-in timeline from layout.STILLS (default showcase/out/timeline_standin.json),
-//       in the render driver's shape, for the sound until the render driver writes
-//       showcase/timeline.json (T10 M2)
+//       in the render driver's shape (M1, before the render driver existed)
 //   node showcase/showcase.mjs audio [--timeline FILE] [--out FILE] [--stems DIR] [--keep-work]
 //       the sound bed: five stems (default showcase/out/stems/, float WAV, with stems.json)
 //       and the mix (default showcase/out/sound_bed.wav, 48 kHz 24-bit), about 12 s. The
 //       timeline: the one named, else showcase/timeline.json, else the stand-in. The
 //       intermediate layers in showcase/out/work/ are deleted unless --keep-work
-//   node showcase/showcase.mjs check <film> [--timeline FILE] [--stems DIR] [--audio-dir DIR]
-//       [--cases release-film,release-sound,sound-credits] [--allow-standin]
-//       the film check (architecture.md §6): release-film (not written yet: T10 M4),
-//       release-sound (the film's sound and the stems), sound-credits (showcase/audio and
-//       its CREDITS.md). With GCG_RESULT set it writes a gcg-result/1 file there. A stand-in
-//       timeline fails release-sound unless --allow-standin is given
-//   node showcase/showcase.mjs render | assemble
-//       not written yet (T10 M2, M3)
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { parseArgs } from '../scripts/lib/blender.mjs';
-import { STANDIN, chooseTimeline, layoutPoints, mix, writeStandin } from './mix.mjs';
+//   node showcase/showcase.mjs assemble [--frames DIR] [--timeline FILE] [--sound FILE] [--out FILE]
+//       the film (default showcase/out/cyberpunk_market_showcase.mp4) from the frames (default
+//       renders/film) and the sound bed (default showcase/out/sound_bed.wav, which must have been
+//       mixed for the same timeline): dissolves, a 1 s fade in and out, H.264 High yuv420p
+//       BT.709, at most 9 Mb/s, AAC 192 kb/s, +faststart
+//   node showcase/showcase.mjs check <film> [--frames DIR] [--preview] [--timeline FILE]
+//       [--stems DIR] [--audio-dir DIR] [--cases release-film,release-sound,sound-credits]
+//       [--allow-standin]
+//       the film check (architecture.md §6): release-film (showcase/check_film.mjs: the film
+//       against the timeline and the shots' own frames in --frames; --preview accepts the
+//       frames' size instead of 1920x1080), release-sound (the film's sound and the stems),
+//       sound-credits (showcase/audio and its CREDITS.md). With GCG_RESULT set it writes a
+//       gcg-result/1 file there. A stand-in timeline fails release-sound unless
+//       --allow-standin is given, and always fails release-film
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { ROOT, childEnv, findBlender, parseArgs } from '../scripts/lib/blender.mjs';
+import { MIX_FILE, STANDIN, STEMS_DIR, TIMELINE, chooseTimeline, layoutPoints, mix, readTimeline, writeStandin } from './mix.mjs';
 import { releaseSound, soundCredits } from './check_sound.mjs';
-import { ffmpegVersion } from './sound.mjs';
+import { releaseFilm } from './check_film.mjs';
+import { FILM_FILE, FRAMES_DIR, assemble } from './film.mjs';
+import { ffmpegVersion, sha1 } from './sound.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
-const o = parseArgs(rest, ['--out', '--timeline', '--stems', '--audio-dir', '--cases'], ['--allow-standin', '--keep-work']);
+const o = parseArgs(rest, ['--out', '--timeline', '--stems', '--audio-dir', '--cases', '--blend', '--res', '--samples', '--shots',
+  '--every', '--full', '--contact', '--frames', '--sound'], ['--allow-standin', '--keep-work', '--preview', '--skip-existing', '--check']);
 const arg = (p) => (p ? resolve(process.cwd(), p) : undefined);
+const BLEND = join(ROOT, 'build', 'cyberpunk_market.blend');
+
+async function driver(extra, label) {
+  const blend = arg(o.blend) ?? BLEND;
+  if (!existsSync(blend)) {
+    console.log(`[showcase] no ${blend}: build it first (node scripts/build.mjs)`);
+    process.exit(2);
+  }
+  const t0 = Date.now();
+  const args = ['-b', '--factory-startup', blend, '--python-exit-code', '1', '-P', join(ROOT, 'showcase', 'render_showcase.py'), '--', ...extra];
+  const r = await new Promise((done) => {
+    const c = spawn(findBlender(), args, { cwd: ROOT, env: childEnv(), windowsHide: true });
+    let buf = '';
+    const on = (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).replace(/\r$/, '');
+        buf = buf.slice(i + 1);
+        if (/^\[showcase\]|Traceback|Error|^\s+File "/.test(line)) console.log(line);
+      }
+    };
+    c.stdout.on('data', on);
+    c.stderr.on('data', on);
+    c.on('error', (e) => done({ code: 127, err: String(e) }));
+    c.on('close', (k) => done({ code: k ?? 1 }));
+  });
+  if (r.code !== 0) {
+    console.log(`[showcase] ${label} FAILED (exit ${r.code})`);
+    process.exit(1);
+  }
+  console.log(`[showcase] ${label} done in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+
+async function render() {
+  const preview = !!o.preview;
+  const extra = ['--out', arg(o.out) ?? FRAMES_DIR, '--res', o.res ?? (preview ? '960x540' : '1920x1080'),
+    '--samples', o.samples ?? (preview ? '8' : '32'), '--every', o.every ?? '1'];
+  if (o.shots) extra.push('--shots', o.shots);
+  if (o.full) extra.push('--full', o.full);
+  if (o['skip-existing']) extra.push('--skip-existing');
+  if (o.check) extra.push('--check');
+  if (o.contact) extra.push('--contact', arg(o.contact));
+  if (o.timeline) extra.push('--timeline', o.timeline === 'none' ? 'none' : arg(o.timeline));
+  await driver(extra, o.check ? 'check' : 'render');
+}
+
+async function timeline() {
+  await driver(['--timeline-only', '--timeline', arg(o.timeline) ?? TIMELINE], 'timeline');
+}
 
 async function timelineStandin() {
   const out = arg(o.out) ?? STANDIN;
@@ -56,6 +128,29 @@ async function audio() {
   console.log(`[showcase] audio done in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 
+function assembleCmd() {
+  const tl = readTimeline(arg(o.timeline) ?? TIMELINE);
+  if (tl.standin) {
+    console.log('[showcase] a stand-in timeline: render first (node showcase/showcase.mjs render)');
+    process.exit(2);
+  }
+  const sound = arg(o.sound) ?? MIX_FILE;
+  const rec = join(STEMS_DIR, 'stems.json');
+  if (!existsSync(sound)) {
+    console.log(`[showcase] no ${sound}: run audio first`);
+    process.exit(2);
+  }
+  if (!o.sound && (!existsSync(rec) || JSON.parse(readFileSync(rec, 'utf8')).timeline?.sha1 !== sha1(tl.file))) {
+    console.log('[showcase] the sound bed was mixed for another timeline: run audio again (node showcase/showcase.mjs audio)');
+    process.exit(2);
+  }
+  const t0 = Date.now();
+  const r = assemble(tl, { framesDir: arg(o.frames) ?? FRAMES_DIR, sound, out: arg(o.out) ?? FILM_FILE });
+  const held = Object.entries(r.held).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`);
+  console.log(`[showcase] film ${r.frames} frames, ${r.seconds.toFixed(2)} s, ${(r.size / 1e6).toFixed(2)} MB in ${((Date.now() - t0) / 1000).toFixed(1)} s -> ${r.file}`
+    + (held.length ? `\n[showcase] frames held (not rendered): ${held.join(', ')}` : ''));
+}
+
 async function check() {
   const film = arg(o._[0]);
   if (!film) {
@@ -65,15 +160,16 @@ async function check() {
   const want = (o.cases ?? 'release-film,release-sound,sound-credits').split(',').map((s) => s.trim()).filter(Boolean);
   const cases = [];
   let timelineKind = 'none';
+  let points = null;
   for (const id of want) {
     let c;
-    if (id === 'release-film') {
-      c = { id, outcome: 'fail', note: 'not written yet: the picture checks of the film come in T10 M4', qualifications: [] };
-    } else if (id === 'release-sound') {
-      const points = await layoutPoints();
+    if (id === 'release-film' || id === 'release-sound') {
+      points = points ?? await layoutPoints();
       const tl = await chooseTimeline(arg(o.timeline), { points });
       timelineKind = tl.standin ? 'stand-in' : 'render';
-      c = await releaseSound({ film, tl, points, stemsDir: arg(o.stems), allowStandin: !!o['allow-standin'] });
+      c = id === 'release-film'
+        ? await releaseFilm({ film, tl, framesDir: arg(o.frames) ?? FRAMES_DIR, preview: !!o.preview })
+        : await releaseSound({ film, tl, points, stemsDir: arg(o.stems), allowStandin: !!o['allow-standin'] });
     } else if (id === 'sound-credits') {
       c = soundCredits({ audioDir: arg(o['audio-dir']) });
     } else {
@@ -96,13 +192,13 @@ async function check() {
   process.exit(fails ? 1 : 0);
 }
 
-if (cmd === 'timeline-standin') await timelineStandin();
+if (cmd === 'render') await render();
+else if (cmd === 'timeline') await timeline();
+else if (cmd === 'timeline-standin') await timelineStandin();
 else if (cmd === 'audio') await audio();
+else if (cmd === 'assemble') assembleCmd();
 else if (cmd === 'check') await check();
-else if (cmd === 'render' || cmd === 'assemble') {
-  console.log(`[showcase] ${cmd}: not written yet (T10 ${cmd === 'render' ? 'M2' : 'M3'})`);
-  process.exit(2);
-} else {
-  console.log('usage: node showcase/showcase.mjs timeline-standin|audio|check|render|assemble [options] (see the top of this file)');
+else {
+  console.log('usage: node showcase/showcase.mjs render|timeline|timeline-standin|audio|assemble|check [options] (see the top of this file)');
   process.exit(2);
 }

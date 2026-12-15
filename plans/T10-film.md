@@ -76,6 +76,43 @@ As built in M1 (the sound):
   The render driver must write `camera` for every frame; the mix and `release-sound` read
   nothing else from it but `fps`, `dissolve`, `start`, `frames` and the shot names.
 
+As built in M2 (the film's machinery; stills read from the file, else the layout; it
+replaces M1's stubs for `render`, `assemble` and `release-film`, and `check_moves.py` now
+exists):
+
+- `showcase/moves.py` (imported in Blender by the two scripts below): `stills(bpy)` reads
+  each still from the open file (a camera tagged `cpm_shot=<name>`: world matrix, lens,
+  sensor, shift, clip start, depth of field) else `layout.STILLS`, and says which;
+  `shots(stills)` the ten shots; `timeline(shots)` their starts. Constants `SHOT` 192,
+  `DISSOLVE` 24, `MIDDLE` 96 (a shot's still frame), `CLOSE_LEAD` 24, `PULL` 144, `HOLD`
+  240, `FADE` 24, `ARRIVE` 167 (the closing shot's last travelling frame); the moves in
+  `MOVES` (kind, amplitudes, note) and the closing shot's `OPEN_FORWARD` (11 m),
+  `OPEN_LENS` (1.8 times the hero's lens).
+- `showcase/render_showcase.py`: `blender -b --factory-startup <blend> --python-exit-code 1 -P
+  showcase/render_showcase.py -- [--out DIR] [--res WxH] [--samples N] [--shots a,b]
+  [--every N] [--full a,b] [--skip-existing] [--timeline FILE|none] [--timeline-only]
+  [--check] [--contact DIR]`; frames as `DIR/<shot>/frame_NNNN.png` (NNNN the timeline
+  frame), `DIR/render.json` (per shot: res, samples, every, frames, still source, seconds);
+  writes `showcase/timeline.json` on every run. Only resolution, samples, the camera and the
+  output format change, in memory; the file is never saved.
+- `node showcase/showcase.mjs render [--blend FILE] [--preview] [--res] [--samples]
+  [--shots] [--every N] [--full a,b] [--out DIR] [--skip-existing] [--check] [--contact DIR]
+  [--timeline FILE|none]`: the driver (default `build/cyberpunk_market.blend` into
+  `renders/film`; full 1920x1080 at 32 samples, `--preview` 960x540 at 8);
+  `node showcase/showcase.mjs timeline [--blend FILE]`: the timeline alone (no render).
+- `node showcase/showcase.mjs assemble [--frames DIR] [--timeline FILE] [--sound FILE]
+  [--out FILE]` (`showcase/film.mjs`): refuses a sound bed mixed for another timeline (its
+  `stems.json` SHA-1); fills `DIR/_seq/<shot>/` with hard links (a frame not rendered is
+  held from the last one rendered); xfade `fade` dissolves (the incoming shot's weight on
+  dissolve frame k is k/24), a 24-frame fade in and out, H.264 High yuv420p BT.709 tagged,
+  CRF 18 capped at 9 Mb/s (bufsize 18M), AAC 192 kb/s 48 kHz stereo, `+faststart`; default
+  `showcase/out/cyberpunk_market_showcase.mp4`.
+- `node showcase/showcase.mjs check <film> [--frames DIR] [--preview] ...`: `release-film`
+  (`showcase/check_film.mjs`), five parts: `video-stream`, `shots-lit`, `dissolves`,
+  `no-double-image`, `hold-and-pull` (section 6c).
+- `showcase/check_moves.py`: T00 D14's interface; the note says when stills came from the
+  layout and when `showcase/timeline.json` was written for other poses (not failed on).
+
 ## 5. Plan of work
 
 M1 (beside the wave, done 2026-12-14): the sound. The sources chosen, licences read, files
@@ -306,11 +343,118 @@ measured as RMS and EBU R128 loudness, not as anyone hears them. The real timeli
 move the cameras around the stills; the mix and the check read it the same way, but the
 figures above are for the stand-in.
 
+## 6c. M2: the film's machinery as built (2026-12-14)
+
+**The shots** (`showcase/moves.py`, `MOVES`; amplitudes are the whole travel over the clip,
+eased by `ease(s) = 0.6 s + 0.4 (smoothstep(s + 0.5) - 0.5)`, s = (i - 96) / 192, so the move
+still runs at 0.6 of its mean speed at the clip's ends, under the dissolves):
+
+| Shot | Move |
+|---|---|
+| mouth | push in 1.2 m across the cross street toward the mouth |
+| wok | orbit 8 degrees round the cook (pivot 4.1 m) |
+| noodle_bar | push in 0.8 m |
+| grill_smoke | crane up 0.9 m, tilting up 3 degrees |
+| holograms | pan 7 degrees |
+| parts_bins | truck 0.8 m |
+| screens | push in 0.8 m |
+| groups | orbit 9 degrees round the group (pivot 5.0 m) |
+| club | push in 1.4 m, rising 0.3 m |
+| hero (close) | opens 11 m down the hero's line of sight at 1.8 times its lens (40 mm on the layout's 22 mm) on the `holo_bowl` hologram at the centre of the hero's frame, still 24 frames under its dissolve, pulls back 144 frames (smootherstep, from rest to rest, the lens widening in 1/lens) to land on the hero at frame 167, holds 240 frames, 24-frame fade |
+
+The pivot of an orbit is the still's distance to what it frames: its depth-of-field focus
+distance when it has one, else the layout target's distance along its line of sight. Each
+move is an offset from the still's own location and rotation (a world-vertical turn before
+it, a tilt about its own right axis after it), so a still camera with a roll or a lens shift
+is met exactly at frame 96; the closing shot's frames 167 to 431 are the hero's pose itself.
+
+**release-film's parts** (`showcase/check_film.mjs`, thresholds in `FILM`): frames compared
+as mean absolute differences of 8-bit RGB over 255, at the film's size up to 480 wide.
+
+- `video-stream`: H.264 High yuv420p, 24 fps, BT.709 primaries, transfer and matrix, the
+  timeline's frame count (decoded and counted) and length (0.05 s), `+faststart` (moov before
+  mdat); 1920x1080 and at most 95 MB, or with `--preview` the rendered frames' size (a
+  qualification).
+- `shots-lit`: each shot's still frame (timeline `start + meets`) has mean luma over 0.02 and
+  99th percentile over 0.2, and differs from the next shot's by over 0.03.
+- `dissolves`: every frame of every dissolve against the cross-fade of the two shots' own
+  frames (from the frames directory, held frames as the assembly held them) with the
+  assembly's weights; tolerance the larger of 2 times and 0.004 over the film's coding error
+  (the worst difference of a still frame from its own source frame).
+- `no-double-image`: at a quarter, half and three quarters of each dissolve, the two shots'
+  own frames as luma at 160 wide: their difference unshifted (u) and the least difference any
+  shift within 12 px gives (b). A double image: u over 0.012 (not the same picture) and b
+  under 0.6 u (a small shift brings them together: one subject framed twice).
+- `hold-and-pull`: over the hold (timeline 1681 to 1920), the largest frame-to-frame
+  difference at most 3 times their median plus 0.003 (no jump); the largest difference from
+  the hold's first frame (every 60 frames and the last) at most 2 times the hold's 12-frame
+  difference level plus 0.003 (no drift); and each 12-frame step of the pull-back's middle half
+  over 2 times that level (it moves).
+
+**Measured in M2** (this machine; T09 rendering stills on the same GPU throughout):
+
+- `--check` on a build without T09's cameras (`.tmp/T10/scene.blend`, 22:56; every still from
+  the layout): travel mouth 1.20 m, wok 0.57 m and 8.0 degrees, noodle_bar 0.80 m (push),
+  grill_smoke 0.90 m and 3.0 degrees, holograms 7.0 degrees, parts_bins 0.80 m, screens 0.80
+  m, groups 0.79 m and 9.0 degrees, club 1.43 m, hero 11.0 m (lens 39.6 to 22 mm); clip start
+  0.05 m throughout; near (under 0.5 m): only the club's seated patron (0.29 m at frame 1399).
+  On a gate build with T09's cameras (23:16, all ten from cameras `shots.<name>`): near only
+  `parts.s14_repair.pole.002` 0.22 m at frame 1032 (the parts_bins truck's last frame); clip
+  0.10 m throughout; the hero (T09's at x -13, 26 mm) opens at 46.8 mm.
+- `check_moves.py` on `.tmp/T10/scene.blend`: exit 0 in 3.6 s, "10 shots pass through their
+  stills (worst 8.9e-08 m, 0 deg; the hero 265 frames from its arrival); qualified: 10 stills
+  from the layout's rough places". Doctored copies (`.tmp/T10/doctor_moves.py`): every move
+  meeting its still one frame late, exit 1, "mouth ... frame 96 (timeline 97): location
+  0.0075 m off | ... holograms ... rotation 0.0396 deg off | ..."; the close arriving one
+  frame short, exit 1, "hero ... frame 167 (timeline 1680): lens 22.0000 against 22.0000 mm"
+  (off by under 1e-4 mm).
+- `node scripts/gate.mjs --allow-missing` (23:13, the gate's own fresh build, all 9 modules
+  present, T09's cameras in it): GATE PASS in 153.1 s; `moves-through-stills PASS 3.7 s 10
+  shots pass through their stills (worst 6e-08 m, 0 deg; ...); showcase/timeline.json was
+  written for other poses (mouth 9.500 m, wok 0.400 m, noodle_bar 6.300 m, grill_smoke 1.000
+  m): render it again` (the timeline is the tiny film's, from the layout's places).
+- The tiny film: `render --every 8 --full club,hero` at 320x180, 4 samples, from
+  `.tmp/T10/scene.blend` into `renders/film_tiny`: 824 frames in 946 s (1.15 s each; club and
+  hero every frame, the other eight shots 25 frames each); `showcase/timeline.json` written
+  (10 shots, 1,944 film frames, 81.00 s, 2,160 rendered). `audio` on it: -19.00 LUFS, LRA 2.2
+  LU, true peak -4.90 dBTP; the hero shot's model levels now traffic -0.3 dB, club -25.0 dB
+  (the stand-in: -1.2 and -23.7). `assemble`: 1,944 frames, 81.00 s, 6.67 MB in 9.3 s.
+- `check .tmp/T10/films/tiny_film.mp4 --frames renders/film_tiny --preview`: CHECK PASS 3/3.
+  release-film: video-stream (h264 High 320x180 yuv420p 24 fps bt709 x3, 1944 frames, 81.000
+  s, faststart); shots-lit (mean luma 0.086 to 0.161, p99 0.537 to 0.804; next shot differs by
+  0.097 to 0.193); dissolves (worst 0.0121 to 0.0206, tolerance 0.0262 from a coding error of
+  0.0097 to 0.0131); no-double-image (tile medians 0.65 to 0.81); hold-and-pull (frame to
+  frame median 0.0130, largest 0.0182; from the first hold frame largest 0.0204 against a
+  12-frame level of 0.0191; the pull-back's 12-frame steps 0.067 0.118 0.129 0.123 0.125
+  0.130 0.108 0.095 0.084 0.066 0.048 0.025). Qualified: frames held for the eight shots
+  rendered every 8th; the preview size. release-sound PASS (10 parts, on the render's
+  timeline: stems-timeline SHA-1 9e9ae346716f; ends: traffic 17.8 dB on average and 6.8 dB
+  shot for shot, club 13.4 and 9.1 dB). sound-credits PASS (4 parts).
+- Each release-film part failing once (`.tmp/T10/doctor_film.mjs`, `run_doctored.sh`; exit 1
+  every time): a film with the screens shot's solo frames cut (1,799 frames): video-stream
+  FAIL "1799 frames (timeline 1944), 74.958 s", the other parts "not read". The parts_bins
+  shot's solo frames black: shots-lit FAIL "parts_bins 0.000/0.000". The hold sliding 8 px
+  over its 240 frames: hold-and-pull FAIL "from its first frame largest 0.0540 at 1920
+  against the hold's 12-frame level 0.0173 ... DRIFT" (frame to frame it stayed under its
+  limit: 0.0322 against 0.0333). The club's frames under the groups>club dissolve moved 6 px,
+  film assembled from them: dissolves FAIL "groups>club 0.0670; tolerance 0.0262 ... OVER at
+  groups>club frame 1368". The club's frames under that dissolve replaced by the groups'
+  frames moved 8 px (one subject framed twice), film assembled from them and checked against
+  them: no-double-image FAIL "groups>club 0.00 ... DOUBLE at groups>club frame 1351".
+- Looked at: the contact sheets (first, still and last frame of each shot; the close's
+  opening, last still frame, middle of the pull-back, arrival and last frame) on the layout's
+  places and on T09's cameras; the tiny film's club>hero dissolve every second frame and its
+  pull-back every 24 frames with the hold and the fade (below, Progress 23:27).
+
 ## 7. Idempotence and recovery
 
 `audio` rewrites `showcase/out/stems/`, `showcase/out/sound_bed.wav` and the stand-in, and
 deletes its intermediate layers (`showcase/out/work/*.wav`, about 31 MB each) unless
-`--keep-work`; two runs give the same bytes. `check` writes nothing but its result file.
+`--keep-work`; two runs give the same bytes. `check` writes nothing but its result file and the hard-linked sequence `<frames>/_seq/`
+(made again from nothing each time). `render` writes `showcase/timeline.json` on every run
+(the poses of the file it was given) and resumes with `--skip-existing`; frames rendered
+with other poses are not detected, so after a camera change render into an empty folder.
+`assemble` refuses a sound bed mixed for another timeline: run `audio` after `render`.
 The recordings in `showcase/audio/` change only with `CREDITS.md`; `sound-credits` fails if
 the two disagree.
 
@@ -345,8 +489,49 @@ the two disagree.
   `showcase/**` and this plan, so nothing was changed and it is reported back as meant for
   T08. The sound's rain layer is a light rain recording, steady at -25 LUFS before the mix
   gain and unaffected.
+- [x] 2026-12-14 22:56 M2 started (second executor): a fresh build `.tmp/T10/scene.blend`
+  (5,273 objects, `shots` not present yet, so every still from the layout).
+- [x] 2026-12-14 23:00 `moves.py` and `render_showcase.py` written (from the neighbour's
+  driver, origin noted); `--check` run (above): the close's 28 m opening flew through the
+  `holo_bowl` hologram and the club's rough camera passes 0.29 m from a seated head. The close
+  now opens 11 m out (Decision log 23:02).
+- [x] 2026-12-14 23:03 Contact sheets at 320x180, 4 samples, looked at (`.tmp/T10/sheet1_*.png`):
+  each move reads as its kind; the close opens on the bowl hologram filling half the frame
+  and pulls back over the market sign's arch to the hero. The noodle_bar truck's last frame
+  was half filled by `passer_02`: changed to a push (Decision log 23:04). The club's first
+  frame shows the seated patron's head white in its lower left (rough camera; reported).
+- [x] 2026-12-14 23:05 The tiny film's frames started (`--every 8 --full club,hero`).
+  `check_moves.py` written: exit 0 on the build, exit 1 on both doctored copies.
+- [x] 2026-12-14 23:10 `film.mjs` (assembly), `check_film.mjs` (release-film) and the new
+  `showcase.mjs` commands written. `audio` run on the render's timeline (above).
+- [x] 2026-12-14 23:13 `node scripts/gate.mjs --allow-missing`: GATE PASS in 153.1 s with
+  `moves-through-stills` PASS on T09's cameras (above). `--check` and a contact sheet on that
+  build (`.tmp/T10/scene_t09.blend`, `sheet_t09_*.png`), looked at: every move holds on T09's
+  framings; the parts_bins truck ends 0.22 m from a pole of the repair stall (a dark bar in
+  the frame); T09's hero stands further back (x -13), so the 11 m opening at 46.8 mm frames
+  the bowl smaller, at the top of the frame, with the alley's stalls under it. Both for M3.
+- [x] 2026-12-14 23:22 Tiny film rendered (824 frames, 946 s), assembled, checked: CHECK PASS
+  3/3. A least-squares fit confirmed the dissolve weights (Surprises). Five doctored copies,
+  each failing its part (above).
+- [x] 2026-12-14 23:27 The double-image measure made per tile (Surprises: the global one
+  missed a zoomed and moved copy); the true film and the five doctored copies checked again
+  with it, same outcomes. One check run sat idle for more than four minutes with no child
+  process and under 2 s of CPU, while T09's release build ran; stopped, it passed when run
+  again (27 s for all five doctored copies). Cause not found.
+- [x] 2026-12-14 23:28 Looked at in the tiny film: the club>hero dissolve every second frame
+  (VELVET OHM and the queue fading into the bowl hologram: two different subjects crossing,
+  the club's sign over the bowl in the middle frames, no subject doubled), the pull-back every
+  24 frames (the bowl close and still at 1536 and 1560, HOTEL and BAO coming in at 1608, the
+  market sign's arch at 1632, the hero from 1680), the hold at 1800 and 1920 (the same
+  framing, rain only), the fade at 1932 and 1944 (nearly black), and frame 1 black (fade-in).
+- [x] 2026-12-14 23:31 `node scripts/check-task.mjs T10`: PASS in 11.0 s (py-compile 4 files,
+  rebuild-from-source "source clean"); `node scripts/plans-check.mjs --unowned`: OK. No
+  Blender, ffmpeg or Node process of this task left running. Status stays in-progress: M3
+  (the preview film on T09's committed cameras) and M4 are open.
 
-Failed repairs to any behaviour: 0.
+Failed repairs to any behaviour: 0 (the noodle_bar move and the close's opening were changed
+once each before any check of them had passed; the double-image measure was replaced, not
+repaired).
 
 ## 9. Surprises and discoveries
 
@@ -368,6 +553,32 @@ Failed repairs to any behaviour: 0.
   the mark has to be read on each item's own page.
 - WebFetch got HTTP 403 from OpenGameArt; a plain request with a generic client name got
   the page (saved in `.tmp/T10/pages_oga/`).
+- M2: the layout's rough hero looks straight through the `holo_bowl` hologram (x 12, 19 m
+  out, its 4 m square spanning the line of sight): a pull-back from beyond it flew through
+  the hologram (`--check`: 0.07 m at frame 1594). The bowl is what sits at the hero's centre,
+  so the closing shot opens on it from 8 m.
+- M2: two rough still cameras stand within half a metre of a person: `club` is 0.18 m in plan
+  from `seated_n21_drinks_seat1` (the head shows white in the corner of the club shot's first
+  frames, `--check`: 0.29 m at frame 1399), `noodle_bar` 0.82 m from `passer_02` (the figure
+  fills a third of the frame at the start of the push). T09's cameras (read from a gate build
+  at 23:16) move both; on those, `--check` finds only `parts.s14_repair.pole.002` 0.22 m
+  from the parts_bins truck's last frame.
+- M2: xfade's `fade` gives the incoming shot weight k/24 on dissolve frame k (frame 0 is the
+  outgoing shot alone): a least-squares fit of each film frame to its two source frames gave
+  0.03, 1.02, 1.95, 2.91, ... 22.39 (x 1/24) on club to hero, and the k/24 residual was the
+  lowest of k/24, (k+1)/24, (k+0.5)/24 and k/23 on three dissolves.
+- M2: at 320x180 the film's H.264 coding error (still frame against its own PNG) is 0.010 to
+  0.013 in mean absolute difference, most of it rain; a dissolve rebuilt from the two shots'
+  frames matched within 0.012 to 0.021. A frame of the incoming shot moved 6 px raised it to
+  0.067.
+- M2: a global double-image measure (one shift for the whole frame) read real dissolves at
+  0.83 to 0.97 but a same-moment copy zoomed 3% and moved 8 px only at 0.60 to 0.71: it
+  would have missed it. Per tile (4 x 3, the median of the tiles' ratios) real dissolves read
+  0.64 to 0.87 and that copy 0.28 to 0.37 (zoomed 6% and moved 8, 4 px: 0.47 to 0.71). With
+  the rain and people at another moment (8 frames later) the same zooms and moves read 0.55
+  to 0.89 per tile, inside the real dissolves' range (`.tmp/T10/ghost_probe.mjs`,
+  `ghost_real.mjs`): the measure catches a clean double image, not every one. Reading each
+  dissolve frame by frame (M3) stays the check of record.
 
 ## 10. Decision log
 
@@ -386,6 +597,15 @@ Failed repairs to any behaviour: 0.
 | 22:25 | `stems-match-the-film`: the film's sound and the stems' sum within 0.5 dB in every 1 s between the fades | AAC keeps levels (0.23 dB seen), not waveforms (Surprises); a gap of 0.5 s moved one second by 3.57 dB |
 | 22:25 | A stand-in timeline fails `release-sound` unless `--allow-standin` | The release film must be checked against the render driver's timeline; M1 can only use the stand-in |
 | 22:25 | `release-film` reports fail ("not written yet") until M4 | A missing case must not read as a pass in the evidence run |
+| 23:00 | A shot's still frame is frame 96 of its 192 (`frames // 2`), every move an offset from the still that is exactly zero there (`ease(0) == 0`); the closing shot's frames 167 to 431 return the hero's pose itself | 192 frames have no middle frame; the check asks for exact equality, which construction gives without a special case. The worst error measured is 8.9e-08 m (the orbit's rounding) |
+| 23:00 | Moves composed on the still's own rotation (a world-vertical turn before it, a tilt about its right axis after it), not re-aimed by look-at | T09's cameras may carry a roll or a lens shift; a look-at would not reproduce their rotation at frame 96 |
+| 23:00 | The clip start: the still's own when it is 0.3 m or less, else its clip plane held in the world; no wall sampling now | No still stands behind a wall in the layout (all in the aisle or the street) and T09's cameras do not exist yet; `--check` reports each shot's clip range, to be read again on T09's cameras in M3 |
+| 23:02 | The closing shot opens 11 m down the hero's line of sight at 1.8 times the hero's lens | The rough hero looks straight through the `holo_bowl` hologram 19 m out (its plane at x 12): the opening frames it from 8 m (a close framing of what is at the hero's centre, not the club, D-08); a pull-back from beyond it flew through the hologram (`--check`: `signs.holo_bowl` 0.07 m at frame 1594 with a 28 m opening). The travel is 11 m in 6 s from rest to rest |
+| 23:04 | noodle_bar: push in 0.8 m, not a 1.0 m truck | The truck carried the camera into `passer_02` (0.8 m from the rough camera): the contact frame 528 was half filled by the figure. The push still shows it at the start (rough camera; T09 composes round it) |
+| 23:05 | `showcase/timeline.json` is written on every render run (and by `timeline` alone), with `res` the run's own size, `stills` (each still's source), and per shot `kind`, `params`, `meets`, `still` (pose and source) and, for the close, `arrive`, `hold`, `fade` | The mix and the checks read it; the extra fields let the film check find the still frames and the hold without the Python |
+| 23:06 | `check_moves.py` computes the poses with the driver's own code on the built file and fails only on them; a `showcase/timeline.json` written for other poses is said in the note, not failed | The gate builds a fresh file while T09 changes cameras: failing on a stale timeline would fail the gate on every T09 commit until the film is re-timed. The release check reads the timeline the release render wrote |
+| 23:08 | Assembly: frames left out by `--every` are held from the last rendered (hard links in `<frames>/_seq/`); xfade's `fade` (incoming weight k/24 on dissolve frame k) and the check rebuilds each dissolve frame with that weight; CRF 18 capped at 9 Mb/s | A tiny film needs all its frames; the check must know the assembly's weights exactly to read a dissolve against its two shots; 9 Mb/s for 81 s is 91 MB of picture, under the 95 MB target with the sound |
+| 23:08 | `release-film` reads every dissolve frame against its two shots' own frames (assembly faults: a shifted, missing or misplaced frame), and adds a part `no-double-image` that asks whether a small shift brings the two shots' own frames together | Comparing the film with the cross-fade cannot see a double image that is in the shots themselves (the neighbour's): it is the cross-fade. One subject framed twice is a picture that a shift of a few pixels nearly matches; two different subjects are not. A part of the same case, not a new case |
 
 ## 11. Contract change requests
 
