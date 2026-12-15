@@ -777,7 +777,7 @@ the two disagree.
   only); now FAIL "OVER at wok>noodle_bar frame 337 (dissolve frame 0: 0.1105)", the only frame
   over; the unchanged preview passes (worst 0.0146), CHECK PASS with 7 parts.
 
-Failed repairs to any behaviour: 0 (the noodle_bar move and the close's opening were changed
+Failed repairs to any behaviour: 2, one each: held frames (review round 1, finding 3: the guard still holds a frame missing from an `--every` preview's own schedule) and resume bookkeeping (finding 4: an `--every` re-render rewrites the whole shot's record). Both left as limits after review round 2; neither touches the release film, rendered at every 1 into an empty folder.
 once each before any check of them had passed; the double-image measure was replaced, not
 repaired. M3: the parts_bins move and the close's opening were each changed once, on M2's
 report, before the preview).
