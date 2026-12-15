@@ -118,6 +118,7 @@ idle in the waits below.
 - 22:29, T04 and T07 done; `check-task T04` PASS 22.6 s (10 moving vehicles, road to club 99.2 m), `check-task T07` PASS 37.1 s (135 people at their anchors, 26 cooks at their cooktops); the mouth view and the noodle bar view looked at; committed ebee70d, c7f84f9
 - 22:32, T01 done; `check-task T01` PASS 33.1 s (both faces about 55 m high and 96 m long, 714 props, 273 lights); its hero and close views looked at (dark, rain heavy); T08, still running, told by message that the rain reads heavy against the brief's light rain. T03 done; `check-task T03` PASS 34.8 s (17 stalls, 305 bins, 40,947 instanced parts, 159 screens); its bins view looked at. Committed f04cdcb, ebe9606
 - 22:34, T10 M1 (the sound bed) done; the orchestrator ran `check-task T10` (PASS 10.9 s) and the film check's sound cases on T10's test film (`release-sound` 10 parts pass, `sound-credits` 4 parts pass, both qualified by the stand-in timeline; `release-film` not written yet, by plan), read `CREDITS.md`; committed. Six recordings, 17.8 MB: four CC0, one public domain by its author, one Public Domain Mark (the stir-fry, with no CC0 wok recording found)
+- 22:40, T05 done; `check-task T05` PASS 30.2 s (535 objects, 512 props, 22 lights); its four whole-scene views looked at (the market reads: lanterns, neon, crowd, the club's glow); committed 6b4f704. Waiting on T08
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
