@@ -5,7 +5,7 @@ status: done
 depends_on: []
 owns: [plans/T00-foundation.md, scripts/**, stack.json, src/build.py, src/harness.py, src/cpm/__init__.py, src/cpm/core/**, tests/run_tests.py, tests/core/**, tests/checks/**]
 reads: [architecture.md, AGENTS.md, ../Cyberpunk_building/src/cpb/core/**, ../Cyberpunk_building/scripts/**, ../Cyberpunk_building/src/build.py, ../Cyberpunk_building/src/harness.py, ../Cyberpunk_building/tests/**]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T00: Foundation
@@ -176,6 +176,8 @@ Counts at the end: core unit tests 66 passed, 0 failed, 0 skipped (`node scripts
 --module core`, 3.6 s); py-compile 37 files, 0 errors.
 
 - [x] 2026-12-14 22:25 (orchestrator, during wave 1, from T02's report) Two fixes in T00's paths: `rebuild-from-source`'s network pattern took any quoted `"socket"` for a network module and failed every per-task check on a material named so in `src/cpm/alley/`; a quoted module name now counts only as what `__import__` or `import_module` is given (`tests/core/test_r10_patterns.py` failed once on the old pattern, passes on the new; core 68 pass). `src/harness.py` now takes a still's name as `--view` (AGENTS.md said it did), tried with `--view wok`.
+
+- [x] 2026-12-15 03:10 (orchestrator, from the stranger's pass) `core.render.configure` now turns off every `use_stamp*` setting: Blender's defaults wrote the .blend's own path, the date and the render time into every PNG and JPEG, and all ten release stills carried the build folder's path. `tests/core/test_render.py::test_configure_writes_no_metadata_into_pictures` failed once on the old `configure` (eight stamp settings on) and passes on the new (core 69 pass). Cycles' own statistics (`Blender:cycles.*`: samples and timings) are still written; they hold no path or name.
 
 Failed repairs to any behaviour: 0. (Two defects of my own found by looking and fixed once
 each: the partial-module skip, and the still markers in the diagram; see Surprises.)

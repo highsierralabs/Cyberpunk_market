@@ -79,6 +79,14 @@ def configure(scene=None, engine="CYCLES", samples=64, resolution=(1920, 1080), 
     r.resolution_percentage = int(percentage)
     r.fps, r.fps_base = anim.FPS, 1.0
     r.film_transparent = False
+    # No stamp, burnt in or as metadata: Blender's defaults write the .blend's own path, the
+    # date and the render time into every PNG and JPEG (orchestrator, under T00, 2026-12-15).
+    for k in dir(r):
+        if k.startswith("use_stamp") and isinstance(getattr(r, k), bool):
+            try:
+                setattr(r, k, False)
+            except (AttributeError, TypeError):
+                pass
     if engine == "CYCLES":
         c = scene.cycles
         c.samples = int(samples)

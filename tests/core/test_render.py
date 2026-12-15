@@ -66,6 +66,24 @@ def test_camera_render_read_luminance():
     assert render.luminance(np.ones((1, 1, 3), np.float32))[0, 0] > 0.999
 
 
+def test_configure_writes_no_metadata_into_pictures():
+    """A rendered picture carries no stamp: Blender's default metadata writes the .blend's
+    own path, the date and the render time into every PNG and JPEG (the stranger's pass
+    found the build folder's path in all ten stills, 2026-12-15). Added by the orchestrator
+    under T00."""
+    sc = bpy.context.scene
+    render.configure(sc, samples=1, resolution=(16, 16), denoise=False, set_device=False)
+    on = [k for k in dir(sc.render) if k.startswith("use_stamp") and getattr(sc.render, k) is True]
+    assert not on, "stamp settings on after configure: %s" % ", ".join(on)
+    cam = render.camera_from_view("test.meta_cam", layout.MODULE_VIEWS["test_wall"])
+    with tempfile.TemporaryDirectory() as d:
+        p = render.render_camera(cam, os.path.join(d, "meta.png"), sc, frame=1)
+        with open(p, "rb") as f:
+            data = f.read()
+    for key in (b"RenderTime", b"File", os.path.basename(d).encode()):
+        assert key not in data, "the picture carries %r" % key
+
+
 def test_test_wall_canvas_and_massing():
     c = stage.test_wall_canvas()
     assert (c.w, c.h) == (128, 96)
