@@ -4,8 +4,13 @@ import bpy
 from cpm.core import layout as L
 from cpm.core import materials
 from cpm.core.geom import world_bounds
-from cpm_checks import check, failed, instance_points, moving, passed
+from cpm_checks import check, failed, instance_points, moving, passed, seen_part
 
+CLUB_SIGN_SEEN = 0.0073
+"""The club sign (cpm_club=sign and the neon of slot club_sign) hidden from the club camera at
+check size moves its mean luma by at least this: a third of the 0.0218 it moved at 8f130ba, over
+five times SEEN_NOISE (plans/T00-foundation.md D15). Its lettering built facing the wall moved it
+by 0.0002 (F02)."""
 HEIGHT_MIN = 30.0
 """Each side's building parts reach at least this high (architecture.md §6: "at least 30 m")."""
 RUN_MIN = 80.0
@@ -51,8 +56,10 @@ def alley_frame(env):
     (cpm_road) at the street end, at least VEHICLES_MIN vehicles (cpm_vehicle) that move over a
     second, the club's front (cpm_club=front) at least RUN_MIN m from the road, an entrance
     (cpm_club=entrance) and a sign (cpm_club=sign) with an emissive material. The note also
-    counts props, neon, holograms and people against §5's density (not required)."""
-    issues, notes = [], []
+    counts props, neon, holograms and people against §5's density (not required). With ends,
+    the sign is seen: hidden, it moves the club camera's mean luma by at least CLUB_SIGN_SEEN
+    (`seen_part`; not run, and said, without that camera)."""
+    issues, notes, quals = [], [], []
     if "buildings" in env.present:
         for side in L.SIDES:
             parts = [o for o in bpy.data.objects if o.get("cpm_building") == side]
@@ -95,6 +102,14 @@ def alley_frame(env):
         if not signs:
             issues.append("no emissive club sign (cpm_club=sign)")
         notes.append("road to club %.1f m, %d moving vehicles" % ((front_x or 0.0) - (street_x or 0.0), n_moving))
+        sign_objs = [o for o in bpy.data.objects
+                     if o.get("cpm_club") == "sign" or (o.get("cpm_neon") and o.get("cpm_slot") == "club_sign")]
+        issue, note, q = seen_part(env, "club sign", "club", sign_objs, CLUB_SIGN_SEEN)
+        if issue:
+            issues.append(issue)
+        if note:
+            notes.append(note)
+        quals += q
     if issues:
         return failed("; ".join(issues))
-    return passed("; ".join(notes + [_density()]))
+    return passed("; ".join(notes + [_density()]), quals)

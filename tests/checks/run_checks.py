@@ -10,7 +10,9 @@ contributed checks), then runs the selected checks: state checks first, then pic
 checks. `--module all` (the gate) runs every check; `--module X` (the per-task check) runs
 the checks of scope "module" whose needs are all X, or whose partial modules include X, or that
 need no module. A check whose modules are not present is skipped, saying which; with
-`--allow-missing 0` a skip is a failure. A pass of a check with partial modules is qualified
+`--allow-missing 0` a skip is a failure, and so is a part of a case that renders a still camera
+to see a thing (`cpm_checks.seen_part`) when the camera or the thing is absent (with 1 it
+qualifies the pass). A pass of a check with partial modules is qualified
 by each one not present. Writes {"cases": [...], "device", "present", "missing"}
 and exits 1 when a case fails.
 
@@ -87,6 +89,7 @@ def main():
     files = load_check_files()
     w, h = (int(v) for v in opt["res"].lower().split("x"))
     env = cpm_checks.Env(os.path.abspath(opt["root"]), os.path.abspath(opt["outdir"]), (w, h), int(opt["samples"]))
+    env.strict = opt["allow-missing"] == "0"
     os.makedirs(env.outdir, exist_ok=True)
     ids = set(opt["ids"].split(",")) if opt["ids"] else None
     chosen = select(opt["module"], ids)

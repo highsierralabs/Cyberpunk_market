@@ -8,8 +8,16 @@ import bpy
 import numpy as np
 
 from cpm.core import anim, layout, materials
-from cpm_checks import check, failed, luminance, module_objects, passed, points_at
+from cpm_checks import check, failed, luminance, module_objects, passed, points_at, seen_part
 
+HOLO_SEEN = 0.0033
+"""The holograms (cpm_hologram) hidden from the holograms camera at check size move its mean
+luma by at least this: a third of the 0.0098 they moved at 8f130ba, over five times SEEN_NOISE
+(plans/T00-foundation.md D15). Holograms at 5 to 15% opacity moved it by 0.0005 (F06)."""
+RAIN_SEEN = 0.0028
+"""The rain (cpm_rain) hidden from the hero camera at check size moves its mean luma by at least
+this: five times SEEN_NOISE, over a third (0.0025) of the 0.0075 it moved at 8f130ba
+(plans/T00-foundation.md D15). Fully transparent streaks moved it by 0.0001 (F07)."""
 NEON_SLOTS_MIN = 40
 """Sign slots filled with coloured neon (architecture.md §5: at least 40 neon signs)."""
 NEON_SATURATION_MIN = 0.6
@@ -110,7 +118,9 @@ def neon_holo(env):
     sign slots (their cpm_slot), and at least one neon flickers (its emission keyed, changing
     over the loop). At least HOLO_MIN holograms (cpm_hologram), each with a material whose
     frame index (`cpm_frame`) takes two values or more over the loop, repeats after it, and
-    reaches the sprite sheet through inputs its nodes read."""
+    reaches the sprite sheet through inputs its nodes read. The holograms are seen: hidden, they
+    move the holograms camera's mean luma by at least HOLO_SEEN (`seen_part`; not run, and said,
+    without that camera)."""
     issues = []
     neon = [o for o in bpy.data.objects if o.get("cpm_neon") and any(materials.is_emissive(m) for m in _mats(o))]
     coloured = [o for o in neon if any(materials.is_emissive(m) and _emission_saturation(m) >= NEON_SATURATION_MIN
@@ -145,10 +155,13 @@ def neon_holo(env):
         good += 1
     if good < HOLO_MIN:
         issues.insert(0, "%d animated holograms < %d" % (good, HOLO_MIN))
+    issue, note, quals = seen_part(env, "holograms", "holograms", holos, HOLO_SEEN)
+    if issue:
+        issues.insert(0, issue)
     if issues:
         return failed("; ".join(issues[:6]))
-    return passed("%d neon objects (%d coloured) in %d sign slots, %d flickering; %d holograms animated"
-                  % (len(neon), len(coloured), len(slots), len(flick), good))
+    return passed("%d neon objects (%d coloured) in %d sign slots, %d flickering; %d holograms animated%s"
+                  % (len(neon), len(coloured), len(slots), len(flick), good, "; " + note if note else ""), quals)
 
 
 def _has_volume(o):
@@ -189,8 +202,9 @@ def _fog_density(o):
 def rain_and_fog(env):
     """A fog volume (cpm_fog with a volume material) at least FOG_DENSITY_MIN dense at its
     densest; rain (cpm_rain) of at least RAIN_POINTS_MIN points that moves over 7 frames at the
-    film's start, middle and end (RAIN_PROBES); with alley, a wet ground material
-    (`materials.wet_ground`, marked cpm_wet) on the alley's floor."""
+    film's start, middle and end (RAIN_PROBES) and is seen: hidden, it moves the hero camera's
+    mean luma by at least RAIN_SEEN (`seen_part`; not run, and said, without that camera); with
+    alley, a wet ground material (`materials.wet_ground`, marked cpm_wet) on the alley's floor."""
     issues = []
     fog = [o for o in bpy.data.objects if o.get("cpm_fog") and _has_volume(o)]
     if not fog:
@@ -218,15 +232,18 @@ def rain_and_fog(env):
             if m < RAIN_MOVES_MIN:
                 issues.append("%s does not move at frame %d (%.5f m in 7 frames)" % (r.name, f0, m))
     bpy.context.scene.frame_set(anim.FRAME_START)
+    issue, note, quals = seen_part(env, "rain", "hero", rain, RAIN_SEEN)
+    if issue:
+        issues.insert(0, issue)
     if "alley" in env.present:
         wet = [o for o in module_objects("alley") if any(m.get("cpm_wet") for m in _mats(o))]
         if not wet:
             issues.append("no wet ground material in the alley")
     if issues:
         return failed("; ".join(issues[:6]))
-    return passed("%d fog volumes (densest %s), %d rain objects moving at frames %s (least %.3f m in 7 frames)"
+    return passed("%d fog volumes (densest %s), %d rain objects moving at frames %s (least %.3f m in 7 frames)%s"
                   % (len(fog), ", ".join("%.3f" % v for v in dens.values() if v is not None), len(rain),
-                     ", ".join(str(p[0]) for p in RAIN_PROBES), min(moved)))
+                     ", ".join(str(p[0]) for p in RAIN_PROBES), min(moved), "; " + note if note else ""), quals)
 
 
 @check("dark-with-accents", req="R5", needs=("atmos", "signs"), kind="picture", scope="scene")

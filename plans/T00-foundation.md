@@ -146,6 +146,25 @@ scripts/gate.mjs` fails, naming them; the planted scratch scenes fail their case
 Human checks: the layout's top-down diagram makes sense as a market (stalls down both
 sides, an aisle, groups and seats where a person would put them).
 
+### Planted faults (2026-12-15, the gaps pass)
+
+From the fault pass on 8f130ba (one copy per fault, each built by its own strict gate). "Now"
+is the scene checks with `tests/checks/` as changed (D15 to D17), run with the gate's
+arguments (`--allow-missing 0`, 480x270, 16 samples) on each fault's built file, and the
+strict gate on a copy of 8f130ba with the same files (Progress). F05 is listed for
+completeness: nothing was changed for it.
+
+| Fault | Requirement and its path | The fault | Case expected to catch it | Before | Now | Still unshown |
+|---|---|---|---|---|---|---|
+| F02 | R2, the alley and its ends | `src/cpm/ends/neon.py:239` the club sign's frame normal reversed: its lettering built on the wall side of the board | alley-frame | Nothing failed: alley-frame PASS ("emissive club sign" found), neon-holo and cameras-render PASS | alley-frame FAIL: "club sign not seen from the club camera: hidden from render, the picture's mean luma moves by 0.0002 (at least 0.0073)" | Whether any other sign faces the right way; the club sign from any camera but club, at any frame but 1; a sign seen but unreadable |
+| F03 | R3, food stalls and steam | `src/cpm/atmos/steam.py:50-51` the steam and smoke opacity 0 (the cards move, fully transparent) | food-stalls | Nothing failed: food-stalls PASS "steam over 26 cooktops" | food-stalls FAIL: "steam not seen from the grill_smoke camera: hidden from render, the picture's mean luma moves by 0.0009 (at least 0.0028)" | Steam over the other 25 cooktops (only grill_smoke's camera is read: the sum over its frame); steam that is visible but static in look |
+| F04 | R3, parts bins | `src/cpm/parts/kinds.py:294` a heaped part's z without the mound height: parts under the junk mound | parts-stalls | Nothing failed: parts-stalls PASS, the same 305 bins and 40947 parts | parts-stalls FAIL: "parts not seen from the parts_bins camera: hidden from render, the picture's mean luma moves by 0.0063 (at least 0.0094)" | Bins outside the parts_bins frame; a third of the parts' contribution survives the fault, so the threshold is half, not the rule's third (D15) |
+| F05 | R4, people | `src/cpm/people/body.py:342` the root scaled to 0.01 | people-placed | Caught by a unit test (`people.test_people.test_root_turns_to_the_heading`); people-placed PASS | Unchanged (nothing changed for F05) | As the fault pass said: a size error in the parts' meshes or a child's scale |
+| F06 | R5, neon and holograms | `src/cpm/signs/__init__.py:381` opacity read as transparency (5 to 15%) | neon-holo | Nothing failed: neon-holo PASS "8 holograms animated", dark-with-accents PASS | neon-holo FAIL: "holograms not seen from the holograms camera: hidden from render, the picture's mean luma moves by 0.0005 (at least 0.0033)" | The holograms outside the holograms camera (the hero's bowl and dancer, the far end's); faint but present holograms above the threshold |
+| F07 | R5, fog and rain | `src/cpm/atmos/rain.py:35` `RAIN_ALPHA` 0 (the streaks move, fully transparent) | rain-and-fog | Nothing failed: rain-and-fog PASS (moves 1.498 m in 7 frames) | rain-and-fog FAIL: "rain not seen from the hero camera: hidden from render, the picture's mean luma moves by 0.0001 (at least 0.0028)" | Rain in the film's other shots and frames (the hero at frame 1 only); fog's look (the fog is still read only for density) |
+| F08 | R6, pixel sampling | `src/cpm/buildings/mats.py` `surf` and `metal`: two 1-2-1 blur passes before `to_image`, nodes still Closest | pixel-textures | Nothing failed: pixel-textures PASS "731 image nodes Closest" | pixel-textures FAIL: "textures of buildings softened: the median share of equal adjacent texels over its 58 images is 0.215 < 0.264" | Softening of a minority of a module's images (the median moves little); a dithered texture blurred (people's median is 0.062 already); that the texels read at a shot's distance |
+| F09 | R6, geometry | `src/cpm/buildings/mesh.py:185` a Weighted Normal modifier on every building mesh | low-poly | Caught by a unit test only (`buildings.test_buildings.test_build_tags_budgets_and_frame`); low-poly PASS "4631 meshes flat" | low-poly FAIL: "buildings.aircraft_light_0 has a WEIGHTED_NORMAL modifier; ... (+868 more)", and the unit test still fails (strict gate in F09's copy, Progress). Also planted in a scratch copy: a Weighted Normal modifier on every alley mesh; `check-task T05`: the alley's 14 unit tests pass, low-poly FAIL "alley.a_board_n01_griddle has a WEIGHTED_NORMAL modifier; ... (+507 more)" | Smooth shading made inside a material (a Bevel or a normal map that bends the shading), or by a Geometry Nodes node other than Set Shade Smooth (a Set Mesh Normal node, which 5.2.2 may have; not looked for) |
+
 ## 7. Idempotence and recovery
 
 Every script is safe to re-run; builds write only `build/` and `.tmp/`. Delete `build/` and
@@ -178,6 +197,13 @@ Counts at the end: core unit tests 66 passed, 0 failed, 0 skipped (`node scripts
 - [x] 2026-12-14 22:25 (orchestrator, during wave 1, from T02's report) Two fixes in T00's paths: `rebuild-from-source`'s network pattern took any quoted `"socket"` for a network module and failed every per-task check on a material named so in `src/cpm/alley/`; a quoted module name now counts only as what `__import__` or `import_module` is given (`tests/core/test_r10_patterns.py` failed once on the old pattern, passes on the new; core 68 pass). `src/harness.py` now takes a still's name as `--view` (AGENTS.md said it did), tried with `--view wok`.
 
 - [x] 2026-12-15 03:02 (orchestrator, from the stranger's pass) `core.render.configure` now turns off every `use_stamp*` setting: Blender's defaults wrote the .blend's own path, the date and the render time into every PNG and JPEG, and all ten release stills carried the build folder's path. `tests/core/test_render.py::test_configure_writes_no_metadata_into_pictures` failed once on the old `configure` (eight stamp settings on) and passes on the new (core 69 pass). Cycles' own statistics (`Blender:cycles.*`: samples and timings) are still written; they hold no path or name.
+
+- [x] 2026-12-15 03:20 (the gaps pass, for the orchestrator) Measured on the fault pass's builds of 8f130ba and of each fault: render-to-render noise (same seed 0.0000 and 0.00004; seeds 0 and 1: MAD 0.013 to 0.026, mean luma at most 0.00055) and each thing's contribution to its camera (D15).
+- [x] 2026-12-15 03:30 (the gaps pass) `cpm_checks.seen_part` and `Env.strict` (`run_checks` sets it from `--allow-missing 0`); five "seen" parts: `alley-frame` the club sign, `food-stalls` the steam, `parts-stalls` the parts, `neon-holo` the holograms, `rain-and-fog` the rain (D15). Each failed on its fault's built file with the gate's arguments and passed on 8f130ba's (section 6, Planted faults).
+- [x] 2026-12-15 03:30 (the gaps pass) `pixel-textures` reads each module's median share of equal adjacent texels against 0.6 of its 8f130ba figure (D16): failed on F08, passed on 8f130ba.
+- [x] 2026-12-15 03:30 (the gaps pass) `low-poly` bans custom split normals, Weighted Normal and Normal Edit modifiers and Geometry Nodes smoothing in every module (D17): failed on F09, and on a scratch copy of 8f130ba with a Weighted Normal modifier on every alley mesh (`check-task T05`: the alley's 14 unit tests pass, low-poly fails); passed on 8f130ba.
+- [x] 2026-12-15 03:46 (the gaps pass) The strict gate in a copy of 8f130ba with these files: every member passes but `plans-check` ("--unowned needs git, and a repository at the root": the copy has no repository; environmental); 12 scene cases pass; GATE in 160.6 s against 125.9 s for the same copy without them in the fault pass. `scene-checks` 76.9 s against 42.2 s: about 33 s added (five more renders at gate size and the texel read), measured while T11 rendered stills on the same GPU, so an upper bound. `node scripts/test.mjs --module core` in that copy: 68 passed (8f130ba has 68; the tree's 69th is the stamp test).
+- [x] 2026-12-15 03:49 (the gaps pass) The strict gate in a copy of F09's tree with these files: GATE FAIL on `unit-tests` (`buildings.test_buildings.test_build_tags_budgets_and_frame`) and `low-poly` ("buildings.aircraft_light_0 has a WEIGHTED_NORMAL modifier; ... (+868 more)"), the other 11 cases pass. `check-task T04` in the 8f130ba copy: PASS; `alley-frame` qualified "club sign seen from the club camera: not checked (no camera tagged cpm_shot=club)" (one module built, not strict).
 
 Failed repairs to any behaviour: 0. (Two defects of my own found by looking and fixed once
 each: the partial-module skip, and the still markers in the diagram; see Surprises.)
@@ -274,6 +300,51 @@ For the next agents (the orchestrator may carry these to AGENTS.md):
 - **D14. `moves-through-stills` interface** (the gate runs T10's script):
   `blender -b <built.blend> -Y --python-exit-code 1 -P showcase/check_moves.py -- --result
   <json> --root <repo>`; exit 0 passes; `{"note": "..."}` in the result file is printed.
+- **D15. "Seen" parts (2026-12-15, the planted-fault gaps pass; the orchestrator chose the
+  cameras and the threshold rule).** `cpm_checks.seen_part` renders a still camera at the
+  check size (480x270, 16 samples, frame 1: the picture `cameras-render` reads, from the
+  cache) and again with a thing hidden from render, and requires the absolute difference of the
+  two pictures' **mean luma** to reach a threshold. Not their mean absolute difference: two
+  renders with the same seed in one process differ by 0.0000 (club) and 0.00004 (hero), but
+  seeds 0 and 1 differ by 0.013 to 0.026 (MAD), and hiding a transparent thing reshuffles the
+  samples behind it, so under the faults the MAD kept 24 to 59% of the real contribution (F03
+  0.0056 against 0.0125, F06 0.0104 against 0.0177, F07 0.0049 against 0.0133) and a third of
+  it would not have failed them. The mean luma averages that noise out: seed to seed it moved
+  0.00055 at most over the five cameras (`SEEN_NOISE`). Contributions at 8f130ba and under each
+  fault, and the thresholds (the larger of a third of the contribution and five times
+  `SEEN_NOISE`, 0.0028):
+
+  | Part (case, camera) | 8f130ba | Under its fault | Threshold | Base margin |
+  |---|---|---|---|---|
+  | club sign (`alley-frame`, club) | 0.0218 | 0.0002 (F02) | 0.0073 (a third) | 3.0x |
+  | steam (`food-stalls`, grill_smoke) | 0.0072 | 0.0009 (F03) | 0.0028 (noise) | 2.6x |
+  | parts (`parts-stalls`, parts_bins) | 0.0188 | 0.0063 (F04) | 0.0094 (half) | 2.0x |
+  | holograms (`neon-holo`, holograms) | 0.0098 | 0.0005 (F06) | 0.0033 (a third) | 3.0x |
+  | rain (`rain-and-fog`, hero) | 0.0075 | 0.0001 (F07) | 0.0028 (noise) | 2.7x |
+
+  **The parts part departs from the rule:** parts sunk under the heaps' mounds (F04) still
+  moved the mean luma by a third of the real figure (0.00629 against a third of 0.0188,
+  0.00627), so a third would pass F04; half is used. Each part runs when its camera and its thing
+  are present; absent, its reason is a qualification of the pass, or a failure in the strict
+  gate (`env.strict`, from `--allow-missing 0`). The renders with the thing hidden add five
+  renders at gate size to the gate (about 4 s each here, while another task rendered).
+- **D16. `pixel-textures` reads the pixels** (the gaps pass): each module's median, over its
+  images (`<module>.*`), of the share of adjacent texel pairs across and down with equal RGB,
+  must be at least 0.6 of its figure at 8f130ba (`EQUAL_SHARE_8F130BA`: alley 0.144, atmos
+  0.621, buildings 0.440, ends 0.334, food 0.725, parts 0.165, people 0.062, signs 0.285); a
+  module not in the table, at least 0.15. The brief's floor (about half the lowest module
+  median, not below 0.15) cannot hold here: people's dithered textures have a median of 0.062
+  and alley's 0.144, under 0.15, and both are under the softened buildings' 0.215 (F08), so no
+  one floor passes 8f130ba and fails F08. 0.6 catches F08 (0.215 against 0.264) with every
+  module at 1.67x its floor at 8f130ba. A module whose textures change on purpose (T11) moves
+  its figure in the table with an entry here.
+- **D17. `low-poly` bans the causes of smooth shading, in every module** (the gaps pass): a
+  mesh with custom split normals; a Subdivision, Multiresolution, Weighted Normal or Normal
+  Edit modifier; a Geometry Nodes modifier whose group, or a group nested in it, holds a Set
+  Shade Smooth node whose Shade Smooth input is linked or true, or is named Smooth by Angle.
+  At 8f130ba no mesh has custom normals, the only modifiers are 107 Geometry Nodes ones, and the
+  one Set Shade Smooth node (`atmos.rain_fall`) sets smooth to false. A Weighted Normal
+  modifier gives corner normals with no face flagged smooth, which the old case missed (F09).
 
 ## 11. Contract change requests
 

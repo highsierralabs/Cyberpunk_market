@@ -88,6 +88,10 @@ class Env:
         self.cache = {}
         self.device = None
         self.env_qualifications = []
+        self.strict = False
+        """True in the gate without --allow-missing (run_checks --allow-missing 0): a part of a
+        case that cannot run because its camera or its thing is absent fails instead of
+        qualifying the pass (`seen_part`)."""
 
     # -- pictures
     def ensure_render_setup(self):
@@ -148,6 +152,59 @@ def read_png(path):
 def luminance(arr):
     """Rec. 709 luma of display values."""
     return arr[..., 0] * 0.2126 + arr[..., 1] * 0.7152 + arr[..., 2] * 0.0722
+
+
+SEEN_NOISE = 0.00055
+"""The largest difference of mean luma between two renders of one still camera at the check
+size (480x270, 16 samples, frame 1) with Cycles seeds 0 and 1, over the club, grill_smoke,
+parts_bins, holograms and hero cameras at 8f130ba (2026-12-15, planted-fault gaps). Two renders
+with the same seed in one process differ by 0.0000 (club) and 0.00004 (hero, as a mean
+absolute difference): hiding a transparent thing reshuffles the samples behind it, so the
+seed-to-seed figure is the noise a `seen_part` reads against. Its thresholds are at least five
+times this (plans/T00-foundation.md, Decision log D15)."""
+
+
+def tagged_camera(shot):
+    """The camera tagged cpm_shot == shot, or None."""
+    return next((o for o in bpy.data.objects if o.type == "CAMERA" and o.get("cpm_shot") == shot), None)
+
+
+def seen_part(env, what, shot, objs, threshold):
+    """Whether a thing can be seen from a still camera: the camera tagged cpm_shot=shot rendered
+    at the check size at frame 1 (the same picture `cameras-render` reads, from the cache), and
+    again with objs hidden from render; the absolute difference of the two pictures' mean luma
+    must be at least threshold. A mean of luma, not a mean absolute difference: the noise that
+    hiding a transparent thing reshuffles averages out of it (SEEN_NOISE).
+
+    Returns (issue or None, note, qualifications). When the camera or the thing is absent (one
+    module built, as in check-task) the part is not run: its reason is an issue when env.strict
+    (the gate), else a qualification."""
+    cam = tagged_camera(shot)
+    absent = []
+    if cam is None:
+        absent.append("no camera tagged cpm_shot=%s" % shot)
+    if not objs:
+        absent.append("no %s in the file" % what)
+    if absent:
+        why = "%s seen from the %s camera: not checked (%s)" % (what, shot, "; ".join(absent))
+        return (why if env.strict else None), "", ([] if env.strict else [why])
+    full = env.render("shot_%s" % shot, cam)
+    old = [(o, o.hide_render) for o in objs]
+    try:
+        for o in objs:
+            o.hide_render = True
+        hid = env.render("seen_%s_hidden" % what.replace(" ", "_"), cam)
+    finally:
+        for o, v in old:
+            o.hide_render = v
+    lf, lh = float(luminance(full).mean()), float(luminance(hid).mean())
+    d = abs(lf - lh)
+    note = "%s seen from %s (mean luma %.4f, %.4f without: %.4f, at least %.4f)" % (what, shot, lf, lh, d, threshold)
+    issue = None
+    if d < threshold:
+        issue = ("%s not seen from the %s camera: hidden from render, the picture's mean luma moves by %.4f "
+                 "(at least %.4f)" % (what, shot, d, threshold))
+    return issue, note, list(env.env_qualifications)
 
 
 def module_objects(module):

@@ -5,8 +5,17 @@ import bpy
 
 from cpm.core import layout as L
 from cpm.core.geom import world_bounds
-from cpm_checks import check, failed, instance_points, moving, passed, roots
+from cpm_checks import check, failed, instance_points, moving, passed, roots, seen_part
 
+STEAM_SEEN = 0.0028
+"""The steam and smoke cards (cpm_steam) hidden from the grill_smoke camera at check size move
+its mean luma by at least this: five times SEEN_NOISE, over a third (0.0024) of the 0.0072 they
+moved at 8f130ba (plans/T00-foundation.md D15). Fully transparent steam moved it by 0.0009 (F03)."""
+PARTS_SEEN = 0.0094
+"""The parts (cpm_part objects, the instancers that scatter them among them) hidden from the
+parts_bins camera at check size move its mean luma by at least this: half the 0.0188 they moved at
+8f130ba. Half, not a third: parts sunk under the heaps' mounds still moved it by 0.0063, a third
+of the real figure (F04; plans/T00-foundation.md D15)."""
 SLOT_TOL = 0.3
 """A stall's tagged body stands inside its slot's footprint grown by this (its origin)."""
 COOKTOP_TOL = 0.3
@@ -34,9 +43,10 @@ def food_stalls(env):
     """With food: a stall body (cpm_stall=<slot>) in every food slot, inside its footprint, and
     a cooktop (cpm_cooktop=<name>) at every COOKTOPS place. With people: a cook (cpm_person
     at the cook anchor, cpm_role=cook) behind every cooktop. With atmos: steam (cpm_steam=
-    <cooktop>) over every cooktop that moves over half a second. Flames (cpm_flame) are
-    counted in the note."""
-    issues, notes = [], []
+    <cooktop>) over every cooktop that moves over half a second, and seen: hidden, the steam
+    moves the grill_smoke camera's mean luma by at least STEAM_SEEN (`seen_part`; not run, and
+    said, without that camera). Flames (cpm_flame) are counted in the note."""
+    issues, notes, quals = [], [], []
     food = L.stalls_of("food")
     if "food" in env.present:
         bodies = roots("cpm_stall")
@@ -88,9 +98,15 @@ def food_stalls(env):
         if still:
             issues.append("steam does not move over %d cooktops, e.g. %s" % (len(still), still[0]))
         notes.append("steam over %d cooktops" % sum(1 for v in cand.values() if v))
+        issue, note, q = seen_part(env, "steam", "grill_smoke", [o for objs in steam.values() for o in objs], STEAM_SEEN)
+        if issue:
+            issues.append(issue)
+        if note:
+            notes.append(note)
+        quals += q
     if issues:
         return failed("; ".join(issues[:6]) + (" (+%d more)" % (len(issues) - 6) if len(issues) > 6 else ""))
-    return passed("; ".join(notes))
+    return passed("; ".join(notes), quals)
 
 
 def _part_points():
@@ -111,8 +127,9 @@ def parts_stalls(env):
     """A stall body (cpm_stall=<slot>) in every parts slot, inside its footprint, and in each at
     least BINS_MIN bins or trays (cpm_bin=<slot>) that each hold at least PARTS_PER_BIN_MIN
     parts: part props (cpm_part) whose origins, or an instancer's (cpm_part) instances, lie
-    within the bin's bounds (up to 0.3 m above its rim). Screens (cpm_screen) are counted in
-    the note."""
+    within the bin's bounds (up to 0.3 m above its rim). The parts are seen: hidden, they move
+    the parts_bins camera's mean luma by at least PARTS_SEEN (`seen_part`; not run, and said,
+    without that camera). Screens (cpm_screen) are counted in the note."""
     issues = []
     bodies, bins = roots("cpm_stall"), roots("cpm_bin")
     pts = _part_points()
@@ -135,7 +152,11 @@ def parts_stalls(env):
         if full < BINS_MIN:
             issues.append("%s: %d bins holding at least %d parts < %d" % (name, full, PARTS_PER_BIN_MIN, BINS_MIN))
     screens = sum(1 for o in bpy.data.objects if o.get("cpm_screen"))
+    issue, note, quals = seen_part(env, "parts", "parts_bins", [o for o in bpy.data.objects if "cpm_part" in o.keys()],
+                                   PARTS_SEEN)
+    if issue:
+        issues.insert(0, issue)
     if issues:
         return failed("; ".join(issues[:6]) + (" (+%d more)" % (len(issues) - 6) if len(issues) > 6 else ""))
-    return passed("%d parts stalls, %d bins full of parts, %d parts, %d screens"
-                  % (len(L.stalls_of("parts")), total_bins, len(pts), screens))
+    return passed("%d parts stalls, %d bins full of parts, %d parts, %d screens%s"
+                  % (len(L.stalls_of("parts")), total_bins, len(pts), screens, "; " + note if note else ""), quals)
