@@ -1,7 +1,7 @@
 ---
 id: T10-film
 title: The showcase film - sound bed, moves, render driver, assembly and check
-status: in-progress
+status: done
 depends_on: [T00, T09]
 owns: [plans/T10-film.md, showcase/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**, src/cpm/shots/**, ../Cyberpunk_building/showcase/**, ../Cyberpunk_building/plans/T11-showcase.md]
@@ -776,8 +776,31 @@ the two disagree.
   The preview with frame 337 black (scratch, re-encoded CRF 14): HEAD passed (0.1105 reported
   only); now FAIL "OVER at wok>noodle_bar frame 337 (dissolve frame 0: 0.1105)", the only frame
   over; the unchanged preview passes (worst 0.0146), CHECK PASS with 7 parts.
+- [x] 2026-12-15 13:29 (orchestrator, T12 M2) The release film. `node showcase/showcase.mjs
+  render --blend docs/release/cyberpunk_market.blend --out renders/film` from 05:21:18 to
+  13:28:52 (8 h 7 min for 2,160 frames at 1920x1080, 32 samples: about 13.5 s a frame; other
+  work ran on the machine, no other Blender render), into an empty folder, every frame; the
+  timeline rewritten with the release file as its source (`showcase/timeline.json`, the
+  `blend` line only). `audio` 7.5 s (-19.00 LUFS, true peak -3.30 dBTP, LRA 3.1 LU);
+  `assemble` 33.5 s: 1,944 frames, 81.00 s, 91.92 MB. `check`: CHECK PASS 3/3, release-film
+  7 parts (every frame rendered; offset 0 best in 48 of 48, the tightest wok>noodle_bar at
+  1.19x; dissolve frames 0.0111 to 0.0134 against 0.03; double-image medians 0.68 to 0.82;
+  hold frame to frame median 0.0106, largest 0.0172; pull-back steps 0.043 to 0.134),
+  release-sound 11 parts (traffic 18.3 dB over at the street end, club 16.4 dB over at the
+  club end; cooking 6.4 dB louder near the cooktops), sound-credits 4 parts.
+- [x] 2026-12-15 13:31 (orchestrator) The release film watched: every dissolve as six frames
+  from 24 before to 30 after its start (`.tmp/orch/sheets/`), every shot at its middle, the
+  pull-back and hold every 30 to 80 frames, a hold frame and a mid-dissolve frame at 1:1. Each
+  dissolve is a plain cross-fade of two different subjects, no subject doubled; the mouth's
+  traffic clear at its still frame (the taxi at the dissolve into wok); the close opens on the
+  noodle hologram and pulls back over HOTEL and the awnings to the hero, which holds 1681 to
+  1920 with only rain and people moving, then fades to black over the last 24 frames.
 
-Failed repairs to any behaviour: 2, one each: held frames (review round 1, finding 3: the guard still holds a frame missing from an `--every` preview's own schedule) and resume bookkeeping (finding 4: an `--every` re-render rewrites the whole shot's record). Both left as limits after review round 2; neither touches the release film, rendered at every 1 into an empty folder.
+Failed repairs to any behaviour: 2, one each: held frames (review round 1, finding 3: the
+guard still holds a frame missing from an `--every` preview's own schedule) and resume
+bookkeeping (finding 4: an `--every` re-render rewrites the whole shot's record). Both left as
+limits after review round 2; neither touches the release film, rendered at every 1 into an
+empty folder. Before them, none (the noodle_bar move and the close's opening were changed
 once each before any check of them had passed; the double-image measure was replaced, not
 repaired. M3: the parts_bins move and the close's opening were each changed once, on M2's
 report, before the preview).
@@ -881,3 +904,25 @@ report, before the preview).
 ## 11. Contract change requests
 
 None.
+
+## 12. Outcomes and retrospective
+
+Done 2026-12-15. The release film `docs/release/cyberpunk_market_showcase.mp4`: ten shots of
+8 s joined by nine 1 s dissolves, the closing shot a 6 s pull-back from the noodle hologram
+to the hero and a 10 s hold, a 1 s fade at each end; 1920x1080, 24 fps, H.264 High, 81.00 s,
+91.92 MB; a sound bed of five layers (rain, murmur, cooking, traffic at the street end, the
+club at the far end) from six CC0 or public-domain recordings, credited in
+`showcase/audio/CREDITS.md`, at -19 LUFS. The check passes 3 of 3 cases with 22 parts; the
+film was watched and every dissolve read.
+
+What worked: the check judges the film against the shots' own frames, not against
+tolerances taken from the film under test (after the planted-fault pass); the render record
+refuses a resume on other settings; the preview at 8 samples showed every framing problem
+(the mouth's traffic, the parts_bins pole, the close's opening) 8 hours before the release
+render would have.
+
+Not verified: the sound by ear (nobody here can listen; levels and envelopes measured only);
+the film on any player but ffmpeg's decoder and the frames read from it; the double-image
+measure catches a clean double image, not every one (section 9), so the frame-by-frame
+reading stands as the check of record. Two limits from review round 1 stay (Progress, failed
+repairs): both concern `--every` previews, not the release film.

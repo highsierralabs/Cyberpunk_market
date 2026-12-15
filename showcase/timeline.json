@@ -9,7 +9,7 @@
  "rendered_frames": 2160,
  "seconds": 81.0,
  "written_by": "showcase/render_showcase.py",
- "blend": "build/cyberpunk_market.blend",
+ "blend": "docs/release/cyberpunk_market.blend",
  "stills": {
   "mouth": "camera shots.mouth",
   "wok": "camera shots.wok",
