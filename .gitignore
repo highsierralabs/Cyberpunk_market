@@ -1,0 +1,14 @@
+# Scratch and generated output
+.tmp/
+build/
+out/
+renders/
+*.blend1
+*.blend@
+__pycache__/
+*.pyc
+node_modules/
+
+# Evidence harness: generated
+.gcg/runs/
+.gcg/assessments/
