@@ -232,7 +232,7 @@ function lumaStats(a) {
 // added by the orchestrator under T09). Cycles' own statistics (Blender:cycles.*: samples
 // and timings) are left alone. Says what kind of string, never the string.
 const STAMP_PATTERNS = [
-  [/Blender:(File|Date|Time|Hostname|Note|Scene|Camera|Lens|Frame|Marker|Memory)|RenderTime/, 'Blender stamp metadata'],
+  [/Blender:(File|Date|Time|Hostname|Note|Scene|Camera|Lens|Frame|Marker|Memory)|RenderTime/, 'Blender stamp metadata'],
   [/[A-Za-z]:[\\/][^\0]{2}/, 'a drive path'],
   [/\/(Users|home)\//, 'a home-folder path'],
 ];

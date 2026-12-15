@@ -212,6 +212,8 @@ Renders write only `renders/` and the release directory given; re-running replac
 
 - [x] 2026-12-15 04:00 (the gaps pass, for the orchestrator) `release-stills` compares each still with release-file's small renders (D9; `release_file_check.py` now writes each render's PNG path). Failed on F01 (all ten stills 8.9 to 23.7% off in luma) and on F10 (noodle_bar nearer wok's render, 32.4% off), passed on the unchanged `rel_base` (Planted faults, section 6). Run in scratch copies of 8f130ba only; the release check was not run on the tree's `renders/release/`.
 
+- [x] 2026-12-15 04:21 (orchestrator, review round 1, finding 12) The stamp pattern in release-stills held a literal backspace where a word boundary was meant (written through a shell heredoc that turned the escape into the character), so a header with `Blender:Date 2026-12-15` or a camera stamp passed. The boundary is dropped. Synthetic headers in `.tmp/orch/meta/`: the Date and Camera stamps passed before and fail now; Cycles statistics alone, and a still rendered after the stamp fix, pass; a still of 00:28 still fails.
+
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries
