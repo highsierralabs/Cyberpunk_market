@@ -152,6 +152,7 @@ idle in the waits below.
 from when to when nothing of the run was working. Only that idle part comes out.
 
 - Asked after 20:51:49, answered before 20:55:34: the four opening questions. Nothing of the run was working meanwhile: at most 4 minutes idle.
+- Asked after 05:22, answered by 05:22:48: DC-01. The film render and T12 M3 were working throughout, so this wait is not idle.
 - Asked after 21:11:27, answered by 21:18:52: the design approval. The sound-search subagent (T10 M1's search) was working throughout, so this wait is not idle and is not taken out.
 
 ## Design changes
@@ -163,7 +164,7 @@ operator's answer word for word.
 
 | Id | Raised | Agreed item | What | State | Design tag after |
 |---|---|---|---|---|---|
-| DC-01 | 2026-12-15 04:22 | A2 (R10 as worded) | R10 says the scripts rebuild everything "with Blender 5.2 and ffmpeg alone"; the sound mix and the film's assembly run on Node 24 | open: to be asked once the long renders run | |
+| DC-01 | 2026-12-15 04:22 | A2 (R10 as worded) | R10 says the scripts rebuild everything "with Blender 5.2 and ffmpeg alone"; the sound mix and the film's assembly run on Node 24 | approved: amend R10 (asked after 05:22, answered by 05:22:48) | `cyberpunk-market-design-2` |
 
 ### DC-01: R10 names Blender and ffmpeg alone; the tooling needs Node
 
@@ -178,7 +179,7 @@ operator's answer word for word.
 
 **Blocked meanwhile.** The release tag, the README's line on what a rebuild needs, and the confirmation round (option 2 changes the product). Not blocked: the review's other repairs, the release build, the film's render, the README and build page.
 
-**The operator's answer.** (pending)
+**Asked** with AskUserQuestion after the clock read 05:22 (the film rendering and T12 M3 running), the options above, the first recommended. **The operator's answer**, read by 05:22:48: "Amend R10 to add Node (Recommended)". Applied: R10 and section 1's line under "The means to make it again" name Node 24 beside Blender 5.2 and ffmpeg; D-12; nothing in the build changed.
 
 ## Reviews
 

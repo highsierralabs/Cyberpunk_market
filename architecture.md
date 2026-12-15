@@ -11,7 +11,8 @@ low-resolution pixel textures on low-poly forms. The scene is generated entirely
 scripts in this repository and delivered as a `.blend` file, a set of 4K stills, and a
 showcase film made from those stills, with a sound bed of publicly available recordings.
 
-Status: approved by the operator, 2026-12-14, tag cyberpunk-market-design-1.
+Status: approved by the operator, 2026-12-14, tag cyberpunk-market-design-1; amended by DC-01
+(R10 names Node 24), approved 2026-12-15, tag cyberpunk-market-design-2.
 
 Evidence tags: `[O]` observed in this build on this machine; `[N]` observed in the
 neighbouring build `Cyberpunk_building` (Blender 5.2.2, Cycles, the same machine) and not
@@ -56,7 +57,7 @@ yet re-run here; `[W]` from a web source listed in `AGENTS.md`; `[I]` inferred, 
   alley and the muffled drone of a synthwave nightclub from the other end, each layer louder
   or softer by where the camera is along the alley. Every recording is credited.
 - **The means to make it again.** The scripts that build the scene, render the stills and
-  the film and mix the sound, in this repository, needing only Blender 5.2 and ffmpeg.
+  the film and mix the sound, in this repository, needing only Blender 5.2, ffmpeg and Node 24.
 
 ### Requirements
 
@@ -71,7 +72,7 @@ yet re-run here; `[W]` from a web source listed in `AGENTS.md`; `[I]` inferred, 
 | R7 | **Stills.** At least seven distinct 4K stills, one of them the hero; ten when the variety holds. Unacceptable: two stills that show the same thing from nearly the same place | release check, inspection |
 | R8 | **The showcase film.** A 1080p film of the stills in order, each one 8 s shot with a slow camera move through its still's framing, joined by dissolves; the closing shot a pull-back of about 6 s that lands on the hero, then holds the hero for 10 s. Unacceptable: a jump or a double image in a dissolve, a shot that does not pass through its still, a hold shorter than 10 s | gate, release check, inspection |
 | R9 | **The sound bed.** Publicly available recordings under the whole film without a gap: light rain, the murmur of people, food cooking, traffic from the street end and a muffled synthwave club from the other end, the traffic louder in shots near the street end and the club louder in shots near the club; each recording CC0 or public domain, or CC BY only where nothing CC0 fits, and credited | release check, inspection; by ear: a gap (§1, below) |
-| R10 | **Rebuildable from this repository.** Its scripts rebuild the `.blend`, render the stills and the film and mix the sound with Blender 5.2 and ffmpeg alone, from the files in this repository: no downloaded 3D models or textures, no paid generators, no outside image files | gate, release check |
+| R10 | **Rebuildable from this repository.** Its scripts rebuild the `.blend`, render the stills and the film and mix the sound with Blender 5.2, ffmpeg and Node 24 alone, from the files in this repository: no downloaded 3D models or textures, no paid generators, no outside image files | gate, release check |
 
 "Detailed and dense" and "ambitious" are the intent behind all of these, not requirements a
 check can decide. They are judged by eye, in a recorded inspection of every still and of the
@@ -345,7 +346,8 @@ line that qualifies a pass (a CPU fallback, a skipped case).
 
 ## 7. What is agreed
 
-Approved by the operator on 2026-12-14 (tag `cyberpunk-market-design-1`). The rows below
+Approved by the operator on 2026-12-14 (tag `cyberpunk-market-design-1`); R10 amended by DC-01,
+approved on 2026-12-15 (tag `cyberpunk-market-design-2`). The rows below
 change only with the operator's approval. Everything else in this file is a starting value: the build may change it and
 records why in the decision log (§9).
 
@@ -408,6 +410,7 @@ T12, after the last product change; T10 proves the whole pipeline on a preview f
 | D-09 | The sound levels follow each frame's camera position along the alley, read from the film's timeline | The brief puts traffic at one end and the club at the other; tying the levels to the camera makes the mix move with the film without a hand-made envelope per shot |
 | D-10 | Steam and smoke over the cooktops belong to `atmos`, at the layout's `COOKTOPS`; flames belong to `food` | One steam look across the market; the neighbour placed steam the same way, from layout points `[N]` |
 | D-11 | (2026-12-15, after the planted-fault pass) The gate's scene cases also read pictures where the promise is what is seen: the club sign, steam, parts, holograms and rain are each rendered hidden and shown, from one still camera, and must move the picture's mean luma; textures' equal-texel share, normal-changing modifiers, each still against its own camera's render, dissolves by frame offset and cooking by shot are parts of existing cases. No new case, gate about 160 s | Ten of twelve faults planted one on each output path, each leaving the state right and the picture or sound wrong, passed every case; the parts each failed on their fault and passed on 8f130ba. The thresholds are starting values (plans T00 D15 to D17, T09 D9, T10 6e) |
+| D-12 | (2026-12-15, DC-01, the operator's approval) R10 and section 1 name Node 24 beside Blender 5.2 and ffmpeg | The sound mix and the film's assembly run on Node 24, the tooling runtime this design chose (section 2, D-06), so "Blender 5.2 and ffmpeg alone" could not be met as worded; review round 1, finding 1 |
 
 ## 10. Open risks
 
