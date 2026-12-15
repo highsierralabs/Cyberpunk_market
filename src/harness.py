@@ -74,9 +74,15 @@ def main():
         vname = "custom"
     else:
         vname = opt["view"] or (only[-1] if only else "hero")
-        if vname not in layout.MODULE_VIEWS:
-            raise SystemExit("[harness] unknown view %r; the views are %s" % (vname, ", ".join(layout.MODULE_VIEWS)))
-        view = layout.MODULE_VIEWS[vname]
+        # a module view first, else a still's rough camera (orchestrator, 2026-12-14: AGENTS.md
+        # promised the still names and the harness refused them)
+        if vname in layout.MODULE_VIEWS:
+            view = layout.MODULE_VIEWS[vname]
+        elif vname in layout.STILLS:
+            view = layout.STILLS[vname].view
+        else:
+            raise SystemExit("[harness] unknown view %r; the views are %s and the stills %s"
+                             % (vname, ", ".join(layout.MODULE_VIEWS), ", ".join(layout.STILLS)))
     cam = render.camera_from_view("stage.camera", view, cscene.module_collection("stage", sc), sc)
     w, h = (int(v) for v in opt["res"].lower().split("x"))
     info = render.configure(sc, samples=int(opt["samples"]), resolution=(w, h))

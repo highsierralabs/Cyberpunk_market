@@ -175,6 +175,8 @@ Every script is safe to re-run; builds write only `build/` and `.tmp/`. Delete `
 Counts at the end: core unit tests 66 passed, 0 failed, 0 skipped (`node scripts/test.mjs
 --module core`, 3.6 s); py-compile 37 files, 0 errors.
 
+- [x] 2026-12-14 22:35 (orchestrator, during wave 1, from T02's report) Two fixes in T00's paths: `rebuild-from-source`'s network pattern took any quoted `"socket"` for a network module and failed every per-task check on a material named so in `src/cpm/alley/`; a quoted module name now counts only as what `__import__` or `import_module` is given (`tests/core/test_r10_patterns.py` failed once on the old pattern, passes on the new; core 68 pass). `src/harness.py` now takes a still's name as `--view` (AGENTS.md said it did), tried with `--view wok`.
+
 Failed repairs to any behaviour: 0. (Two defects of my own found by looking and fixed once
 each: the partial-module skip, and the still markers in the diagram; see Surprises.)
 

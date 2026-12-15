@@ -14,7 +14,10 @@ _NET_MODULES = r"(requests|socket|urllib[23]?|http\.client|httpx|aiohttp|ftplib|
 NETWORK = re.compile(r"\burllib[23]?\b|\bhttp\.client\b|\burlopen\b|https?://|\bfetch\("
                      # imports, also in a list (`import os, socket`) or by name (`__import__("socket")`)
                      r"|^\s*import\s+([\w.]+\s*(as\s+\w+\s*)?,\s*)*" + _NET_MODULES + r"\b"
-                     r"|^\s*from\s+" + _NET_MODULES + r"\b|[\"']" + _NET_MODULES + r"(\.\w+)*[\"']"
+                     # a quoted module name only as what `__import__` or `import_module` is given
+                     # (a material called "socket" is not a network module: orchestrator, 2026-12-14)
+                     r"|^\s*from\s+" + _NET_MODULES + r"\b"
+                     r"|\b(__import__|import_module)\(\s*[\"']" + _NET_MODULES + r"(\.\w+)*[\"']"
                      # calls (`socket` alone is a node socket here, so only its module's functions)
                      r"|\brequests\.(get|post|put|patch|head|delete|request|Session|session)\b"
                      r"|\bsocket\.(socket|create_connection|create_server|getaddrinfo|socketpair|fromfd)\b")
