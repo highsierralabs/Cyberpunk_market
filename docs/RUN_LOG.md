@@ -147,6 +147,7 @@ idle in the waits below.
 - 04:53:49, T12 M1 again on the repaired scene; 05:20:37 done (ten 4K stills, 133 to 182 s each, no other Blender running at the start); release-check PASS (release-file with the saved 3840x2160 at 100%, release-stills with each still nearest its own camera, at least 3.29x, luma at most 4.4% off). The ten stills looked at as a sheet in film order and the wok at full size in a crop (the wok reads as a lit bowl with flames licking up it; pixel textures read on the wall and menu)
 - 05:21:18, T12 M2 started: the full film (2,160 frames at 1920x1080, 32 samples; 13.7 to 13.9 s a frame at the start), then the mix, the assembly into `docs/release/` and the film check, as one background chain
 - 05:21, T12 M3 started: one Opus 5.5 executor on the README, `docs/BUILD.md` and the screenshots, while the film renders. 7-day 39%, `cost.total_cost_usd` 258.70, read 05:22
+- 05:22:48, DC-01 answered ("Amend R10 to add Node (Recommended)"); applied and tagged `cyberpunk-market-design-2` (033d95b). 05:23, review round 2 of 2 (the confirmation) sent
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
@@ -195,6 +196,7 @@ stranger's-eyes pass, marked as testing. Review files are kept outside the build
 |---|---|---|---|---|---|---|---|
 | Testing (stranger's eyes, not a review round) | sent 02:49 (the preview's copy, made just before, has that file time), reported about 02:58 (02:49 plus the agent's own 8.6 min) | the release `.blend`, ten 4K stills and the 960x540 preview film, as copies outside the build folder; it drove Blender headless (opened the file, rendered two cameras) and measured the film's frames and sound with ffmpeg | a Claude subagent with no knowledge of the code | Opus 5.5 (session setting) | 15: the build folder's path in every still's metadata; sound credits not in the release folder; 13 picture items (hero weakest: market hidden, BAO reads BFC; mouth traffic; rain heavy; NIGHT IRE) | 15 (credits: in the README and `showcase/audio/CREDITS.md` at T12, beside the film) | the stamp: 872d7a9, 8629dea; pictures: T11 (P10) |
 | 1 of 2 | sent 04:12:33, written 04:17:46 | the product at 3880e52 (after polish and the gaps pass): src, scripts, tests, tools, showcase, architecture.md, AGENTS.md, stack.json | Codex (`codex exec`, read-only) | gpt-6.2-astra | 12: 1 marked UNMET (R10 names Blender and ffmpeg alone, the mix and the assembly need Node), 11 LESS | 12 confirmed: 1 to the operator (DC-01); 8 repaired (12 by the orchestrator, 7bc9f5b; 3, 4, 7, 8, 9 by executor B; 5, 6 by executor A); 1 corrected in the design text only (2); 2 written down as limits (10, 11). Triage in the review folder, `triage-1.md` | 7bc9f5b; B: 1a51c6e, 4795664, 05d9bbf; A: bb5dd47, 047cc4d, 90a6505 |
+| 2 of 2 (confirmation) | sent 05:23 | the repairs 3880e52..033d95b: the 16 changed files and the 12 decisions, as a check of the fixes; it may read the build folder | Codex (`codex exec`, read-only, run in the build folder) | | | | |
 
 ## Decisions made for the operator
 
