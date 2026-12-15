@@ -1,0 +1,338 @@
+# AGENTS.md: how to work on Cyberpunk Market
+
+Cyberpunk Market is a rainy night food market in an alley a block long between two tall
+buildings, generated in Blender 5.2 by the Python package in `src/cpm/`: food stalls with
+cooks, electronics parts merchants, a crowd, neon, holograms, fog and rain, pixel textures on
+low-poly forms. It ships as a `.blend`, 4K stills and a showcase film with a sound bed. The
+design lives in `architecture.md` and is not repeated here: read §1 (what is promised), §3
+(the module map and its rules) and §4 (the contracts) before a first change, and the row of
+§8 for your task.
+
+Evidence tags: `[O]` observed in this build on this machine; `[N]` observed in the
+neighbouring build `Cyberpunk_building` (Blender 5.2.2, Cycles, this machine) and not yet
+re-run here; `[W]` from a source listed at the end; `[I]` inferred, not tested; `[M]` from
+memory.
+
+## 1. Start here
+
+### Commands
+
+Blender is not on `PATH`. Its path is in `stack.json`; the Node scripts find it there. From
+the Bash tool, `B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"`.
+
+Working now:
+
+```
+node scripts/plans-check.mjs --unowned         # every plan parses; every file has one owner
+"$B" --version                                  # Blender 5.2.2 LTS  [O]
+"$B" -b --factory-startup --python-exit-code 1 -P <script.py> -- <args>   # a script headless  [O]
+ffmpeg -version ; ffprobe -version              # 9.0.2  [O]
+```
+
+T00 creates these (as the neighbour's work `[N]`; not yet run here `[I]`):
+
+```
+node scripts/gate.mjs                    # the gate (architecture.md §6)
+node scripts/gate.mjs --allow-missing    # passes with missing modules, listed as qualifications
+node scripts/check-task.mjs T02          # per-task check: compile, the module's tests, a build of core + the module,
+                                         #   the checks that need only it, a preview .tmp/T02/check.png (look at it)
+node scripts/build.mjs [--only food] [--skip x] [--out build/x.blend]   # headless build -> build/cyberpunk_market.blend
+node scripts/harness.mjs --only food --view food --out .tmp/T02/food.png [--res 960x540] [--samples 32] [--atmos] [--frame N]
+node scripts/test.mjs --module core      # in-Blender unit tests; --module <m> for yours
+node scripts/gcg-evidence.mjs status     # the evidence harness (orchestrator only)
+```
+
+T09 and T10 create the stills tools (`tools/`) and the film's driver (`showcase/showcase.mjs
+render | audio | assemble | check`); their plans give the arguments.
+
+### Who edits this file
+
+The orchestrator. An agent that learns something the next agent needs writes it under
+Surprises in its plan and says so in its report; the orchestrator carries it here.
+
+### Source of truth, highest first
+
+1. The operator's instruction in the session.
+2. `architecture.md` for the design; the contract files in `src/cpm/core/` for interfaces.
+   If the two disagree, stop and report it.
+3. Blender's own behaviour at 5.2.2, read by running it (`bpy` introspection, a headless
+   probe) over any snippet from memory or the web.
+4. This file.
+5. Your plan.
+
+### Never
+
+- Write a path your plan does not own (its frontmatter `owns`). Report a defect elsewhere.
+- Write code for a task that has no plan.
+- Change `src/cpm/core/**`, `scripts/**` or `stack.json` from any task but T00 (after T00,
+  only by a contract change request).
+- Run a git command that writes (`add`, `commit`, `stash`, `reset`, `restore`, `checkout`,
+  `clean`). The orchestrator commits.
+- Drive the operator's live Blender (the Blender MCP). This build runs Blender headless only.
+- Download a 3D model, texture or image, use an asset library or a paid generator (the MCP's
+  `generate_*`, `search_assets`, `import_asset`), or load an image file from outside the
+  repository. The only downloaded files in the build are the sound recordings in
+  `showcase/audio/`, each credited (T10).
+- Use a real brand, logo, trademark or recognisable person. Every name and advertisement is
+  invented.
+- Write a Python driver that is not a simple expression (it needs the user to allow scripts).
+- Leave a Blender, ffmpeg or Node process running.
+- Write this machine's name, the account name or a home-folder path into a tracked file (use
+  paths relative to the repository). If a check must look for one, describe it in words and
+  report the file and line of a hit, never the text.
+
+### This machine
+
+- Windows 10, PowerShell 5.1 and Git Bash. In the Bash tool use forward slashes; heredocs
+  mangle backslashes and quotes here, so write scripts with the Write tool, then run them.
+- `core.autocrlf=true` machine-wide; `.gitattributes` pins LF and marks `.blend`, pictures,
+  video and sound binary.
+- Python's `open(p, "w")` writes CRLF here: pass `newline="\n"` `[N]`.
+- GPU: one RTX 4070 SUPER, 12 GB. Cycles uses CUDA; OptiX fails to compile on this driver
+  `[N]`. Cycles prints `WARNING HIPEW initialization failed` at start: harmless `[O]`.
+- Other sessions and sibling tasks may run Blender on the GPU at the same time; a render's
+  time is evidence only on an idle machine.
+- Scratch goes in `.tmp/<task id>/` (ignored). Build output in `build/`, renders in
+  `renders/` (ignored).
+
+## 2. How this run is governed
+
+This build is run autonomously by an orchestrator under the `go-claude-go` skill. The rows
+under "What is agreed" in `architecture.md` (§7) change only with the operator's approval.
+An agent that finds one of them has to change records the evidence in its plan, sets the
+plan `blocked`, and reports to the orchestrator first thing; it does not decide it.
+Everything else (how a part is built, numbers in §5, approaches) is decided by the agent and
+logged in its plan's Decision log. The run's record is `docs/RUN_LOG.md`, written only by
+the orchestrator.
+
+## 3. Blender 5.2 as observed here
+
+### Running
+
+- Headless: `blender -b --factory-startup --python-exit-code 1 -P script.py -- args`.
+  Arguments after `--` are the script's (`sys.argv[sys.argv.index("--") + 1:]`) `[O]`. A
+  Python error fails the process only with `--python-exit-code 1` `[N]`.
+- Device: `bpy.context.preferences.addons["cycles"].preferences.compute_device_type =
+  "CUDA"`, `get_devices()`, set `use` on the CUDA devices, `scene.cycles.device = "GPU"`.
+  Preferences are not stored in the `.blend`: set them in every headless run `[O]`.
+  `core.render.configure` does it.
+- Render engine identifiers are `CYCLES`, `BLENDER_EEVEE`, `BLENDER_WORKBENCH`; there is no
+  `BLENDER_EEVEE_NEXT`. The enum read from `bl_rna` under-reports; assign inside
+  `try/except TypeError` `[N]`.
+- Speed: the prototype market (84 objects, 37,098 faces, 63 point lights, 320 neon bars,
+  30,000 rain quads, one haze volume over the alley) rendered in 10.2 s at 1920x1080 with
+  32 samples and in 91 s at 3840x2160 with 128 `[O]`.
+
+### Stale advice
+
+| Advice you may remember | Reality at Blender 5.2.2 |
+|---|---|
+| `action.fcurves` | Gone: `'Action' object has no attribute 'fcurves'`. Use `act.layers[0].strips[0].channelbag(id.animation_data.action_slot).fcurves`; `core.anim` wraps it `[N]` |
+| `scene.use_nodes = True` and `scene.node_tree` for the compositor | Deprecated (removal in 6.0). Make a `CompositorNodeTree` node group, set `scene.compositing_node_group` to it, give it an `Image` output socket and end in a `NodeGroupOutput` `[N]` |
+| `glare.glare_type = "BLOOM"` | The Glare node's options are input sockets: `glare.inputs["Type"].default_value = "Bloom"`, and `Threshold`, `Strength`, `Size`, `Quality` likewise `[N]` |
+| `material.use_nodes = True` | Deprecated (removal in 6.0); a new material already has a node tree with a Principled BSDF `[O]` |
+| Find a node by its name (`nodes["Principled BSDF"]`) | Names are localised: find by type, `next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")` |
+| Random Value node `outputs[1]` for a float | One output, named `Value`; index it by name `[N]` |
+| Principled BSDF `Transmission`, `Emission` | `Transmission Weight`, `Emission Color`, `Emission Strength` `[O]` |
+| `BLENDER_EEVEE_NEXT` | `BLENDER_EEVEE` `[N]` |
+| `CollectionObject.object` | No such attribute `[N]` |
+
+### Carried over from the neighbour's build (each `[N]` until seen here)
+
+- A generated image whose pixels were never written does not pack: `pack()` does nothing,
+  silently. Make images with `core.pixel.Canvas.to_image`; the runner packs every image at
+  the end of a build.
+- `Canvas.to_image(name)` replaces an image of the same name; a material made earlier keeps
+  pointing at the removed image and renders pink. Make each material and its image once.
+- The Mix node's sockets share names across data types (`A`, `B`, `Result` for float, vector
+  and colour); by name you get the float one. Use identifiers (`A_Color`, `B_Color`,
+  `Result_Color`, `Factor_Float`) through `core.materials.sock`.
+- `Object.matrix_world` is stale until the depsgraph updates; `core.geom` computes the matrix
+  itself for UVs.
+- `obj.parent = p` from Python leaves `matrix_parent_inverse` at identity: the child's
+  location and rotation are in the parent's frame.
+- `src/` reads no file at all: the `rebuild-from-source` check fails on `open(`,
+  `images.load` and the like anywhere in `src/`. Tools may read render output; scene code
+  may not.
+- The checks find things by tags (`core.scene.TAGS`, set with `core.scene.tag(obj, key,
+  value)`). An untagged thing is invisible to the checks.
+- `core.materials.is_emissive` reads a socket's current value, not its animation: a neon tube
+  that starts dark is not counted.
+- Hologram emission much above 2 turns pastel under AgX; about 1.8 keeps the colours. A
+  uniform faint light cone reads as a solid glass box; a ray texture fixes it.
+- `core.anim.wave` puts 8 keys in a cycle, so its `cycles` must divide 36.
+- For a one-sided clear sheet (an umbrella, a tarp), Transparent mixed with Glossy reads
+  better than Principled transmission.
+- In Cycles 5.2.2 lights are hidden from camera rays but visible to rays through glass: a
+  small point light renders as a white disc through a pane. Set `visible_transmission =
+  False` on lights behind glass.
+- `core.render.configure` resets `view_settings.look` to None; the whole grade lives in the
+  compositor (`atmos`).
+- `atmos` builds first, so no other module's objects exist when it runs: it places steam by
+  the layout's points, never by looking for another module's objects.
+- Rain within about 1.4 m of the active camera is culled through the Active Camera node,
+  which re-evaluates when `scene.camera` changes; `transparent_max_bounces` at least 32
+  (rain, steam cards and holograms stack transparent layers).
+- A Bump node fed by a Closest-sampled height map shows nothing; world-space normals through
+  a Normal Map node set to World space work.
+- A seeded `random.Random` draw can clump; draw from a shuffled deck to keep a mix at its
+  weights.
+- A broad fill light lights the rain far more than the walls (a blue curtain). Cycles light
+  linking to the module's own collection lights only that module. An area light the fog can
+  see draws a lit box in the haze: set `visible_volume_scatter = False` on fills.
+- A `.blend` saved from `--factory-startup` carried the user's Documents folder as the file
+  browser's last folder; the build clears it before saving (the `pre-push` hook scans binary
+  files too).
+- Two builds of the same source are not byte-identical (the `.blend` hashes differ).
+- A film camera behind a wall sees past it with its clip start; a camera that tilts needs
+  the clip start set from wall samples dense in height (every 0.2 m), or a wedge of wall
+  shows at the frame's edge.
+- In the neighbour's film a dissolve between two framings of one subject from moving
+  cameras showed a double image that passed every automated check; it was seen by eye and
+  measured after. Read a dissolve frame by frame.
+
+### Animation
+
+- Every animation is periodic over `core.anim.LOOP_FRAMES` (288 frames at 24 fps). Use
+  keyframes with a Cycles F-modifier, or Geometry Nodes with the Scene Time node. A keyframed
+  node socket (`socket.keyframe_insert("default_value", frame=f)`) animates a material `[N]`.
+- The Cycles F-modifier repeats with a period of last key minus first key: a cycle needs a
+  closing key at frame 289 equal to frame 1. Every `core.anim` writer adds it; hand-written
+  keyframes must too `[N]`.
+- Drivers only as simple expressions (`driver.is_simple_expression` is `True`) `[N]`.
+- With `scene.cycles.use_animated_seed = False` the noise pattern is the same on every frame
+  `[N]`.
+- The film's timeline runs past frame 288; periodic animation carries on through it.
+
+### The pixel look
+
+- Every image texture node uses `interpolation = "Closest"`. Images are made by
+  `core.pixel.Canvas.to_image`, which packs them.
+- numpy row 0 is the top of a canvas; Blender's `image.pixels` starts at the bottom row: flip
+  before `foreach_set` (the kit does).
+- Flat shading everywhere; no Subdivision or Multiresolution modifier.
+
+## 4. Plan files
+
+### When a plan is required
+
+- Every task in `architecture.md` §8 has a plan, written before its first line of code.
+- After that, any change that spans several files, has more than one reasonable approach, or
+  touches a contract, ownership or the gate gets a plan (a new one or a revision).
+- Skip it only for a small fix inside a module you own that an existing check proves; note
+  the fix under Progress in that module's plan.
+
+### Where plans live
+
+`plans/T##-slug.md`; `plans/README.md` is the index and holds RUN's `owns` list. Plans are
+never moved, renamed or deleted.
+
+### What a plan contains
+
+A plan is self-contained (an agent with only the plan, this file, `architecture.md` and the
+contracts can do the task) and living (kept current as the work goes). Frontmatter:
+
+```yaml
+---
+id: T02-food
+title: The food stalls
+status: ready        # draft | ready | in-progress | blocked | done | abandoned
+depends_on: [T00]
+owns: [plans/T02-food.md, src/cpm/food/**, tests/food/**]
+reads: [architecture.md, AGENTS.md, src/cpm/core/**]
+updated: 2026-12-14
+---
+```
+
+Headings, in order: Purpose; Context and orientation; Scope; Interfaces; Plan of work
+(milestones `M1`...); Validation and acceptance (ending with human checks); Idempotence and
+recovery; Progress (dated checkboxes, and the count of failed repairs to any behaviour);
+Surprises and discoveries; Decision log; Contract change requests; Outcomes and
+retrospective. A short task leaves out headings it has nothing to say under.
+
+### Status
+
+| Status | Meaning |
+|---|---|
+| `draft` | Being written. No code yet |
+| `ready` | Checked by the orchestrator against `architecture.md` and the contracts. May be executed |
+| `in-progress` | Being executed. A `done` plan returns here if a defect is found in its paths |
+| `blocked` | Waiting on a contract change, a dependency, or a decision that is the operator's. The reason is in Progress |
+| `done` | Acceptance has run, evidence is in the plan, Outcomes is written |
+| `abandoned` | Stopped on purpose, with the reason in Outcomes |
+
+Status lives only in the plan's frontmatter. Bump `updated` with every change.
+
+### Keeping a plan alive
+
+Update Progress at every stop. Log surprises and decisions when they happen. If the plan and
+the disk disagree, the disk wins and the plan is corrected. Once `ready`, run it through;
+stop and report only for: a contract change you cannot work without; a change to what is
+agreed; two failed repairs to the same behaviour (do not try a third of the same kind); or
+the time your brief gave you running out.
+
+### Deviations
+
+- **Small course change:** amend the plan and add a Decision log entry.
+- **Contract change needed:** do not work round it. File it under "Contract change requests"
+  with the exact additive diff, set `blocked` if you cannot go on, and tell the
+  orchestrator. T00's owner makes the edit.
+- **A change to what is agreed:** do not decide it. Record the evidence, set `blocked`,
+  report.
+- **Defect in another task's paths:** do not edit it. Record it with evidence and report.
+- **Acceptance:** never loosen a threshold to get a pass without a Decision log entry. A
+  check is never relaxed to make the gate pass.
+
+### Parallel tasks
+
+1. Disjoint `owns` lists (`node scripts/plans-check.mjs` fails otherwise).
+2. Shared files have one owner: T00 owns `core`, `scripts`, `stack.json`, the test runner
+   and the scene checks; the orchestrator owns RUN's files.
+3. Contracts freeze before parallel work starts.
+4. One executor per plan.
+5. Headless Blender processes are each task's own; scratch goes in `.tmp/<task id>/`.
+6. Use the per-task check while siblings run; the whole gate is the orchestrator's.
+7. No git command that writes.
+
+### On completion
+
+Run the acceptance list and paste short evidence into the plan; write Outcomes, including
+what was not verified; set `status: done`; bump `updated`. Do not extend scope quietly.
+
+## 5. Definition of done
+
+Before a task is reported done, each from a run the agent made itself:
+
+- The plan's acceptance list passes, with the evidence in the plan.
+- `node scripts/check-task.mjs <id>` exits 0.
+- The agent looked at its part in a harness render (a PNG it opened and viewed) and wrote
+  down what it saw, at a wide and a close view. For sound, the agent measured it and wrote
+  down the figures (nobody here can listen).
+- The report lists what ran and the result, what was looked at and seen, and what was not
+  verified.
+
+Never claim a check you did not run. A check proves only what it tested.
+
+## 6. Git
+
+- Branch `main`, direct commits. Subjects open with the plan's id (`T02: ` or `T02 M2: `) or
+  `RUN: `; ASCII only, at most 72 characters; no AI attribution (the hook refuses it).
+- The orchestrator commits, by path, each finished unit; agents never write to git.
+- The remote is the private repository `highsierralabs/Cyberpunk_market`; the orchestrator
+  pushes at milestones and at the release. Nothing is made public. The `pre-push` hook (kit
+  1.1) scans every tracked file, binary ones as bytes, for home paths, machine names and
+  credentials.
+- Hooks: `git config core.hooksPath .githooks` in a fresh clone.
+- Not tracked: `.tmp/`, `build/`, `out/`, `renders/`, `*.blend1`, `.gcg/runs/`,
+  `.gcg/assessments/`.
+- The rest: `docs/GOVERNANCE.md`.
+
+## 7. Sources
+
+Read for this build, 2026-12-14:
+
+- Blender 5.2.2's own behaviour, by the prototype `.tmp/proto/proto_alley.py` (render times
+  above) and a version probe (Python 3.13.13, numpy 2.3.4).
+
+Carried over: `Cyberpunk_building/AGENTS.md` (2026-12-14), its `architecture.md` and its
+`plans/T11-showcase.md` (the showcase film's method and its lessons).
