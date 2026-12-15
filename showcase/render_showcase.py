@@ -14,14 +14,16 @@ renders the timeline's frames from a built `.blend`, which it never saves.
                    position on every frame (architecture.md §4); written on every run
   --timeline-only  write the timeline and stop
   --check          render nothing: each still's source, each shot's travel, lens and clip
-                   ranges, and anything within 0.5 m of the camera on any frame checked
+                   ranges, and any surface within 0.5 m of the camera on any frame checked
+                   (every 6th, and every frame of the pull-back; exact distances, each at its
+                   own scene frame)
   --contact DIR    render each shot's first, still and last frames as DIR/<shot>_<k>.png (the
                    closing shot also its last opening frame and its arrival)
 
 The poses come from showcase/moves.py (the still cameras read from this file every run, tagged
 `cpm_shot`, else the layout's rough STILLS, said in the output). The scene frame is the
-timeline frame, so two shots overlapping in a dissolve render the same moment of the rain,
-steam and holograms. Only the resolution, samples, the camera and the output format are
+timeline frame plus the shot's `moves.SCENE_OFFSET` (0 for all but the mouth since M3, whose
+traffic is shown at a clearer moment of its loop). Only the resolution, samples, the camera and the output format are
 changed in memory; the file is not saved.
 
 Adapted from Cyberpunk_building (MIT), showcase/render_showcase.py, 2026-12-14.
@@ -116,7 +118,7 @@ def write_timeline(path, plan, st, res, blend):
     shots = []
     for m, start in plan:
         s = {"name": m.name, "start": start, "frames": m.frames, "note": m.note, "kind": m.kind, "params": m.params,
-             "meets": m.meets, "still": {"source": m.still.source, "pivot": round(m.still.pivot, 3), **m.still.pose.as_dict()},
+             "meets": m.meets, "scene_offset": m.scene_offset, "still": {"source": m.still.source, "pivot": round(m.still.pivot, 3), **m.still.pose.as_dict()},
              "camera": [[round(v, 4) for v in m.pose(i).loc] for i in range(m.frames)]}
         if m.name == "hero":
             s["arrive"] = start + moves.ARRIVE
@@ -135,26 +137,127 @@ def write_timeline(path, plan, st, res, blend):
         len(shots), total, total / moves.FPS, doc["rendered_frames"], rel(path)))
 
 
+GEOM_TYPES = {"MESH", "CURVE", "FONT", "SURFACE", "META"}
+
+
+def _animated(o):
+    """Whether an object or any of its parents carries an action (it may move)."""
+    while o is not None:
+        ad = o.animation_data
+        if ad is not None and ad.action is not None:
+            return True
+        o = o.parent
+    return False
+
+
+def _sphere(ob, mw):
+    """World bounding sphere (centre, radius) of an evaluated object under matrix mw."""
+    bb = [Vector(c) for c in ob.bound_box]
+    c = sum(bb, Vector()) / 8.0
+    r = max((v - c).length for v in bb) * max(mw.to_scale())
+    return mw @ c, r
+
+
+class Near:
+    """Exact nearest surfaces to a camera, from BVH trees queried in each object's own space.
+    Candidates per shot: every object or instance whose bounding sphere comes within NEAR + 1 m
+    of the shot's path at its first frame, and every animated object (people, vehicles), whose
+    place is read again at each sampled frame. A real object's tree is built once from its
+    evaluated geometry; an instance's (Geometry Nodes bins, parts) from its mesh when the shot's
+    candidates are gathered, with its matrix then (instances here do not move)."""
+
+    def __init__(self):
+        self.trees = {}
+
+    def tree(self, ob, dg):
+        from mathutils.bvhtree import BVHTree
+        if ob.name not in self.trees:
+            try:
+                self.trees[ob.name] = BVHTree.FromObject(ob.evaluated_get(dg), dg)
+            except Exception:  # an object with no surface
+                self.trees[ob.name] = None
+        return self.trees[ob.name]
+
+    def candidates(self, dg, lo, hi, margin):
+        """[('real', original object, animated) | ('inst', tree, matrix, name)] near the box."""
+        from mathutils.bvhtree import BVHTree
+        out, inst_trees = [], {}
+        for inst in dg.object_instances:
+            ob = inst.object
+            if ob.type not in GEOM_TYPES or ob.name.startswith(IGNORE_NEAR):
+                continue
+            if inst.is_instance and inst.parent is not None and inst.parent.name.startswith(IGNORE_NEAR):
+                continue
+            mw = inst.matrix_world.copy()
+            moving = (not inst.is_instance) and _animated(ob.original)
+            c, r = _sphere(ob, mw)
+            q = Vector([min(max(c[k], lo[k]), hi[k]) for k in range(3)])
+            if not moving and (q - c).length - r > margin:
+                continue
+            if not inst.is_instance:
+                out.append(("real", ob.original, moving))
+                continue
+            me = ob.data if ob.type == "MESH" else None
+            if me is None or not len(me.polygons):
+                continue
+            key = me.as_pointer()
+            if key not in inst_trees:
+                inst_trees[key] = BVHTree.FromPolygons([v.co.copy() for v in me.vertices],
+                                                       [tuple(p.vertices) for p in me.polygons])
+            name = "%s (instance of %s)" % (inst.parent.name if inst.parent else "?", ob.name)
+            out.append(("inst", inst_trees[key], mw, name))
+        return out
+
+    def nearest(self, dg, cands, p):
+        """{name: distance} of every surface within NEAR of p."""
+        out = {}
+        for c in cands:
+            if c[0] == "real":
+                ob = c[1].evaluated_get(dg)
+                m = ob.matrix_world
+                if c[2]:
+                    cen, r = _sphere(ob, m)
+                    if (cen - p).length - r > NEAR:
+                        continue
+                t, name = self.tree(c[1], dg), c[1].name
+            else:
+                t, m, name = c[1], c[2], c[3]
+            if t is None:
+                continue
+            hit = t.find_nearest(m.inverted() @ p, NEAR * 4.0)
+            if hit[0] is None:
+                continue
+            d = (m @ hit[0] - p).length
+            if d < NEAR and d < out.get(name, 9.0):
+                out[name] = d
+        return out
+
+
 def check(sc, cam, plan):
-    dg = bpy.context.evaluated_depsgraph_get()
-    dirs = [Vector(d).normalized() for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
-                                              (1, 1, 1), (1, 1, -1), (1, -1, 1), (1, -1, -1), (-1, 1, 1),
-                                              (-1, 1, -1), (-1, -1, 1), (-1, -1, -1))]
+    """Each sampled pose at its own scene frame (people, vehicles and loops where they are
+    then): the exact nearest surface within NEAR (BVH trees of the geometry near the shot's
+    path), instances included, the atmosphere's rain, fog, steam and sky left out. M2 cast 14
+    rays at frame 1; rays here cost about 5 ms each through `scene.ray_cast`."""
+    finder = Near()
     for m, start in plan:
         idx = list(range(0, m.frames, CHECK_STEP)) + [m.meets, m.frames - 1]
         if m.name == "hero":
             idx += list(range(moves.CLOSE_LEAD - 1, moves.ARRIVE + 1))
         clips, lenses, near = [], [], {}
+        locs = [m.pose(i).loc for i in range(m.frames)]
+        lo = Vector([min(v[k] for v in locs) for k in range(3)])
+        hi = Vector([max(v[k] for v in locs) for k in range(3)])
+        sc.frame_set(m.scene_frame(start))
+        cands = finder.candidates(bpy.context.evaluated_depsgraph_get(), lo, hi, NEAR + 1.0)
         for i in sorted(set(idx)):
             pose = m.pose(i)
             clips.append(pose.clip)
             lenses.append(pose.lens)
-            for d in dirs:
-                hit, loc, _n, _k, obj, _mx = sc.ray_cast(dg, pose.loc, d, distance=NEAR)
-                if hit and obj is not None and not obj.name.startswith(IGNORE_NEAR):
-                    dist = (loc - pose.loc).length
-                    if dist < near.get(obj.name, (9.0, 0))[0]:
-                        near[obj.name] = (dist, start + i)
+            sc.frame_set(m.scene_frame(start + i))
+            dg = bpy.context.evaluated_depsgraph_get()
+            for name, dist in finder.nearest(dg, cands, pose.loc).items():
+                if dist < near.get(name, (9.0, 0))[0]:
+                    near[name] = (dist, start + i)
         a, b = m.pose(0), m.pose(m.frames - 1)
         travel = max((m.pose(i).loc - a.loc).length for i in range(m.frames))
         turn = max(moves.angle_deg(m.pose(i).rot, a.rot) for i in range(m.frames))
@@ -222,7 +325,7 @@ def main():
             fit_camera(cam, m.still)
             idx = [0, m.meets, m.frames - 1] if m.name != "hero" else [0, moves.CLOSE_LEAD - 1, 24 + moves.PULL // 2, moves.ARRIVE, m.frames - 1]
             for k, i in enumerate(idx):
-                sc.frame_set(start + i)
+                sc.frame_set(m.scene_frame(start + i))
                 apply(cam, m.pose(i))
                 t0 = time.time()
                 render_png(sc, os.path.join(out, "%s_%d.png" % (m.name, k)))
@@ -248,7 +351,7 @@ def main():
                 path = os.path.join(d, "frame_%04d.png" % f)
                 if opt["skip_existing"] and os.path.exists(path) and os.path.getsize(path) > 0:
                     continue
-                sc.frame_set(f)
+                sc.frame_set(m.scene_frame(f))
                 apply(cam, m.pose(i))
                 t0 = time.time()
                 render_png(sc, path)
@@ -258,6 +361,7 @@ def main():
                     m.name, f, w, h, opt["samples"], cam.data.clip_start, time.time() - t0), flush=True)
             record["shots"][m.name] = {"res": [w, h], "samples": int(opt["samples"]), "every": 1 if m.name in full else every,
                                        "frames": len(idx), "rendered_now": k_shot, "still": m.still.source,
+                                       "scene_offset": m.scene_offset,
                                        "blend": rel(blend), "seconds": round(time.time() - t_shot, 1),
                                        "when": time.strftime("%Y-%m-%d %H:%M:%S")}
             with open(record_file, "w", newline="\n", encoding="utf-8") as fh:

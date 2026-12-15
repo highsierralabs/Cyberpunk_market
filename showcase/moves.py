@@ -10,7 +10,8 @@ CLOSE_LEAD (24) still on its own opening framing under its dissolve, PULL (144, 
 travelling back to the hero, arriving exactly on the hero's pose on its last travelling frame,
 HOLD (240, 10 s in full) held there, and FADE (24), the film's fade-out, still held. The film
 is 1,944 frames; 2,160 are rendered. A shot's frame i (0-based) is timeline frame start + i,
-and the scene frame is the timeline frame.
+and the scene frame is the timeline frame plus the shot's SCENE_OFFSET (0 for all but the
+mouth since M3).
 
 The poses: each still's camera is read from the open file (an object tagged
 `cpm_shot=<name>`: world location and rotation, lens, sensor, shift, clip start, depth of
@@ -194,9 +195,19 @@ def offset_pose(still, k, push=0.0, truck=0.0, rise=0.0, orbit=0.0, pan=0.0, til
     return Pose(loc, rot, p0.lens, p0.shift, clip, focus)
 
 
+SCENE_OFFSET = {"mouth": 179}
+"""Scene frames added to a shot's timeline frames (0 for a shot not named): which moment of the
+scene's 288-frame loop the shot shows. The mouth's near lane carries a van (scene frames about
+17 to 41), a white car (81 to 97), a bus and a car (105 to 157), a car (193 to 209) and a taxi
+(253 to 273), each filling much of the frame from the far sidewalk; with no offset the van
+filled the whole frame just after the fade-in and the white car crossed the still's frame. At
++179 the still's frame, the first visible seconds and the dissolve are clear (M3)."""
+
+
 class Shot:
     """A shot of the film: `frames` long, `pose(i)` for i in 0..frames-1, the still met at
-    frame `meets` (and, for the closing shot, every frame after it)."""
+    frame `meets` (and, for the closing shot, every frame after it); its timeline frame f is
+    rendered at scene frame f + `scene_offset`."""
 
     def __init__(self, name, frames, note, still, pose_fn, meets, kind, params):
         self.name = name
@@ -207,9 +218,14 @@ class Shot:
         self.meets = int(meets)
         self.kind = kind
         self.params = params
+        self.scene_offset = int(SCENE_OFFSET.get(name, 0))
 
     def pose(self, i):
         return self._pose(int(i))
+
+    def scene_frame(self, f):
+        """The scene frame rendered for timeline frame f."""
+        return int(f) + self.scene_offset
 
 
 def _move(name, still, note, kind, **amp):
@@ -218,20 +234,41 @@ def _move(name, still, note, kind, **amp):
     return Shot(name, SHOT, note, still, f, MIDDLE, kind, amp)
 
 
-OPEN_FORWARD = 11.0
-"""The closing shot opens this many metres forward along the hero's line of sight, short of the
-first thing on it (the rough hero looks through the `holo_bowl` hologram, 19 m out: the
-opening frames it from 8 m), then pulls back to the hero."""
+OPEN_SUBJECT = "holo_bowl"
+"""The closing shot opens on this hologram (`layout.HOLO_SLOTS`): the noodle bowl over the
+aisle at x 12, at the middle of the hero's frame (7 degrees above its centre from T09's hero),
+and not the club shot's subject (D-08)."""
+OPEN_DISTANCE = 10.0
+"""... from this many metres, on the line from the hero's camera to the hologram's centre and
+looking straight at it, then pulls back along that line to the hero (the camera turning from
+the hologram to the hero's own direction on the way)."""
 OPEN_LENS = 1.8
-"""... with a lens this many times the hero's (a close framing), widening to the hero's on the
-way back."""
+"""... with a lens this many times the hero's (a close framing: the 4 m hologram fills about
+nine tenths of the frame's height at 10 m and 47 mm), widening to the hero's on the way back."""
+
+
+def _toward(p0, d):
+    """The pose's rotation turned to look along d: a world-vertical turn before it and a tilt
+    about its own right axis after it (the composition `offset_pose` uses), so a still with no
+    roll gets none."""
+    f0 = p0.forward()
+    yaw = math.atan2(d.y, d.x) - math.atan2(f0.y, f0.x)
+    yaw = (yaw + math.pi) % (2.0 * math.pi) - math.pi
+    pitch = math.atan2(d.z, math.hypot(d.x, d.y)) - math.atan2(f0.z, math.hypot(f0.x, f0.y))
+    return Quaternion(UP, yaw) @ p0.rot @ Quaternion(Vector((1.0, 0.0, 0.0)), pitch)
 
 
 def opening_pose(hero):
+    """The closing shot's opening: OPEN_DISTANCE from the OPEN_SUBJECT hologram on the line from
+    the hero to it, looking at it, at OPEN_LENS times the hero's lens (the hero's own place
+    when the hologram is nearer than that)."""
     p0 = hero.pose
-    loc = p0.loc + p0.forward() * min(OPEN_FORWARD, 0.5 * hero.pivot)
-    clip, focus = _clip_and_focus(hero, loc, p0.rot)
-    return Pose(loc, p0.rot, p0.lens * OPEN_LENS, p0.shift, clip, focus)
+    subj = Vector(layout.HOLO_SLOTS[OPEN_SUBJECT].center)
+    d = subj - p0.loc
+    loc = subj - d.normalized() * OPEN_DISTANCE if d.length > OPEN_DISTANCE else p0.loc.copy()
+    rot = _toward(p0, d)
+    clip, focus = _clip_and_focus(hero, loc, rot)
+    return Pose(loc, rot, p0.lens * OPEN_LENS, p0.shift, clip, focus)
 
 
 def _closing(hero):
@@ -249,13 +286,16 @@ def _closing(hero):
         lens = 1.0 / (1.0 / p0.lens + (1.0 / o.lens - 1.0 / p0.lens) * r)
         clip, focus = _clip_and_focus(hero, loc, rot)
         return Pose(loc, rot, lens, p0.shift, clip, focus)
-    note = ("opens %.1f m down the hero's line of sight at %.0f mm on what is at its centre, still for %d frames, "
-            "pulls back %d frames (%.0f s, eased from rest to rest) widening to %.0f mm, lands on the hero, holds %d "
-            "frames, then the %d-frame fade" % ((o.loc - p0.loc).length, o.lens, CLOSE_LEAD, PULL, PULL / FPS, p0.lens,
-                                                HOLD, FADE))
+    turn = angle_deg(o.rot, p0.rot)
+    note = ("opens %.1f m from the %s hologram at the middle of the hero's frame, looking at it at %.0f mm, still for "
+            "%d frames, pulls back %.1f m to the hero (%d frames, %.0f s, eased from rest to rest), turning %.1f degrees "
+            "to its view and widening to %.0f mm, holds %d frames, then the %d-frame fade" % (
+                OPEN_DISTANCE, OPEN_SUBJECT, o.lens, CLOSE_LEAD, (o.loc - p0.loc).length, PULL, PULL / FPS, turn,
+                p0.lens, HOLD, FADE))
     return Shot("hero", CLOSE, note, hero, f, ARRIVE, "pull-back",
-                {"open_forward_m": round((o.loc - p0.loc).length, 3), "open_lens": round(o.lens, 3),
-                 "lead": CLOSE_LEAD, "pull": PULL, "hold": HOLD, "fade": FADE})
+                {"open_subject": OPEN_SUBJECT, "open_distance_m": OPEN_DISTANCE,
+                 "open_forward_m": round((o.loc - p0.loc).length, 3), "open_turn_deg": round(turn, 3),
+                 "open_lens": round(o.lens, 3), "lead": CLOSE_LEAD, "pull": PULL, "hold": HOLD, "fade": FADE})
 
 
 MOVES = {
@@ -264,7 +304,7 @@ MOVES = {
     "noodle_bar": ("push", {"push": 0.8}, "pushing in 0.8 m on the noodle bar's counter and its seated patrons"),
     "grill_smoke": ("crane", {"rise": 0.9, "tilt": 3.0}, "craning up 0.9 m with the smoke, tilting up 3 degrees"),
     "holograms": ("pan", {"pan": -7.0}, "panning 7 degrees across the holograms overhead"),
-    "parts_bins": ("truck", {"truck": -0.8}, "sliding 0.8 m over the bins and trays"),
+    "parts_bins": ("crane", {"rise": 0.5, "tilt": -4.0}, "craning up 0.5 m over the bins and trays, tilting down 4 degrees"),
     "screens": ("push", {"push": 0.8}, "pushing in 0.8 m on the stacked monitors"),
     "groups": ("orbit", {"orbit": 9.0}, "circling 9 degrees round the group at its table"),
     "club": ("push", {"push": 1.4, "rise": 0.3}, "pushing in 1.4 m toward the club's entrance, rising 0.3 m"),

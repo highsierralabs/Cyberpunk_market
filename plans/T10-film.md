@@ -5,7 +5,7 @@ status: in-progress
 depends_on: [T00, T09]
 owns: [plans/T10-film.md, showcase/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**, src/cpm/shots/**, ../Cyberpunk_building/showcase/**, ../Cyberpunk_building/plans/T11-showcase.md]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T10: The showcase film
@@ -87,14 +87,22 @@ exists):
   `DISSOLVE` 24, `MIDDLE` 96 (a shot's still frame), `CLOSE_LEAD` 24, `PULL` 144, `HOLD`
   240, `FADE` 24, `ARRIVE` 167 (the closing shot's last travelling frame); the moves in
   `MOVES` (kind, amplitudes, note) and the closing shot's `OPEN_FORWARD` (11 m),
-  `OPEN_LENS` (1.8 times the hero's lens).
+  `OPEN_LENS` (1.8 times the hero's lens). Since M3 the opening is `OPEN_SUBJECT`
+  (`holo_bowl`), `OPEN_DISTANCE` (10 m from it, looking at it) and `OPEN_LENS`; the shot's
+  `params` carry `open_subject`, `open_distance_m`, `open_forward_m`, `open_turn_deg`.
+  Since M3 `SCENE_OFFSET` (`{"mouth": 179}`): a shot's timeline frame f is rendered at scene
+  frame f + its offset (`Shot.scene_frame`); each shot in `timeline.json` and `render.json`
+  carries `scene_offset`.
 - `showcase/render_showcase.py`: `blender -b --factory-startup <blend> --python-exit-code 1 -P
   showcase/render_showcase.py -- [--out DIR] [--res WxH] [--samples N] [--shots a,b]
   [--every N] [--full a,b] [--skip-existing] [--timeline FILE|none] [--timeline-only]
   [--check] [--contact DIR]`; frames as `DIR/<shot>/frame_NNNN.png` (NNNN the timeline
   frame), `DIR/render.json` (per shot: res, samples, every, frames, still source, seconds);
-  writes `showcase/timeline.json` on every run. Only resolution, samples, the camera and the
-  output format change, in memory; the file is never saved.
+  writes `showcase/timeline.json` on every run (pass `--timeline none` for a look or a
+  check after the film's render, or the sound bed no longer matches it). Only resolution,
+  samples, the camera and the output format change, in memory; the file is never saved.
+  Since M3 `--check` reports the exact nearest surface within 0.5 m (BVH trees, each pose at
+  its own scene frame; about 30 s for the ten shots), not 14 rays at frame 1.
 - `node showcase/showcase.mjs render [--blend FILE] [--preview] [--res] [--samples]
   [--shots] [--every N] [--full a,b] [--out DIR] [--skip-existing] [--check] [--contact DIR]
   [--timeline FILE|none]`: the driver (default `build/cyberpunk_market.blend` into
@@ -175,7 +183,8 @@ film's machinery, against the stills' cameras as they stand.
 
 M3 (after T09's cameras are committed): the preview film at 960x540 and low samples, all
 frames, mixed from its real timeline and assembled; `check` passes in preview mode; watched
-through, and every dissolve read frame by frame against its two shots.
+through, and every dissolve read frame by frame against its two shots. Done 2026-12-15
+(section 6d): 8 samples, 82.4 min; CHECK PASS 3/3; the strict gate passes.
 
 ## 6. Validation and acceptance
 
@@ -356,11 +365,11 @@ still runs at 0.6 of its mean speed at the clip's ends, under the dissolves):
 | noodle_bar | push in 0.8 m |
 | grill_smoke | crane up 0.9 m, tilting up 3 degrees |
 | holograms | pan 7 degrees |
-| parts_bins | truck 0.8 m |
+| parts_bins | truck 0.8 m (M2); crane up 0.5 m tilting down 4 degrees since M3 |
 | screens | push in 0.8 m |
 | groups | orbit 9 degrees round the group (pivot 5.0 m) |
 | club | push in 1.4 m, rising 0.3 m |
-| hero (close) | opens 11 m down the hero's line of sight at 1.8 times its lens (40 mm on the layout's 22 mm) on the `holo_bowl` hologram at the centre of the hero's frame, still 24 frames under its dissolve, pulls back 144 frames (smootherstep, from rest to rest, the lens widening in 1/lens) to land on the hero at frame 167, holds 240 frames, 24-frame fade |
+| hero (close) | M2: opens 11 m down the hero's line of sight at 1.8 times its lens (40 mm on the layout's 22 mm) on the `holo_bowl` hologram at the centre of the hero's frame. Since M3: opens 10 m from the `holo_bowl` hologram's centre (`layout.HOLO_SLOTS`) on the line from the hero's camera to it, looking straight at it, at 1.8 times the hero's lens (46.8 mm on T09's 26 mm); on T09's hero that is 15.3 m out, at (2.13, -0.20, 10.58), turned 6.9 degrees from the hero's view. Still 24 frames under its dissolve, pulls back 144 frames (smootherstep, from rest to rest; location straight back, rotation by slerp, the lens widening in 1/lens) to land on the hero at frame 167, holds 240 frames, 24-frame fade |
 
 The pivot of an orbit is the still's distance to what it frames: its depth-of-field focus
 distance when it has one, else the layout target's distance along its line of sight. Each
@@ -383,8 +392,10 @@ as mean absolute differences of 8-bit RGB over 255, at the film's size up to 480
   (the worst difference of a still frame from its own source frame).
 - `no-double-image`: at a quarter, half and three quarters of each dissolve, the two shots'
   own frames as luma at 160 wide: their difference unshifted (u) and the least difference any
-  shift within 12 px gives (b). A double image: u over 0.012 (not the same picture) and b
-  under 0.6 u (a small shift brings them together: one subject framed twice).
+  shift within 12 px gives (b), per tile of a 4 x 3 grid. A double image: the median, over
+  the tiles whose u is over 0.012 (not the same picture), of b / u under 0.5 (a small shift
+  brings them together: one subject framed twice). (`FILM.ghostRatio` is 0.5 on disk; this
+  line said a global b under 0.6 u until M3 corrected it to the code.)
 - `hold-and-pull`: over the hold (timeline 1681 to 1920), the largest frame-to-frame
   difference at most 3 times their median plus 0.003 (no jump); the largest difference from
   the hold's first frame (every 60 frames and the last) at most 2 times the hold's 12-frame
@@ -446,6 +457,142 @@ as mean absolute differences of 8-bit RGB over 255, at the film's size up to 480
   places and on T09's cameras; the tiny film's club>hero dissolve every second frame and its
   pull-back every 24 frames with the hold and the fade (below, Progress 23:27).
 
+## 6d. M3: the preview film (2026-12-15)
+
+**What changed** (Decision log M3): the closing shot's opening (aimed at the bowl from 10 m);
+the parts_bins move (a crane up, not the truck); `--check` (exact nearest surfaces); the mouth
+shot's scene moment (`SCENE_OFFSET`, +179 frames). Each still frame unchanged: the moves are
+offsets that are zero at frame 96, and the close lands on the hero's pose.
+
+**The render** (idle machine: no other Blender, GPU at 1% before): 960x540, 8 samples,
+every frame, from `build/cyberpunk_market.blend` built at 00:31, into `renders/film_preview/`
+(1.5 GB of PNG). 2,160 frames in 4,939 s, 2.29 s a frame all in (the `render.render` call
+2.25 s on average, 2.1 to 4.0 s; per shot 2.16 s for screens to 2.34 s for groups); wall
+01:05:10 to 02:27:33 (82.4 min). The mouth shot again at its new scene moment: 192 frames
+in 447.9 s (2.33 s a frame), 02:32:46 to 02:40:17; its first frames are kept in
+`renders/film_preview_mouth_offset0/`.
+
+**The sound**, mixed on the render's `showcase/timeline.json` (`audio`, 7.2 s): -19.00 LUFS,
+LRA 3.1 LU, true peak -3.30 dBTP, the limiter idle (sample peak -3.34 dBFS before it).
+Traffic and club by shot, the model (dB) and the stems as measured (dBFS):
+
+| Shot | x | model traffic | model club | traffic | club |
+|---|---|---|---|---|---|
+| mouth | -12.7 | 0.0 | -25.6 | -25.8 | -40.4 |
+| wok | 7.2 | -6.8 | -24.0 | -30.6 | -38.8 |
+| noodle_bar | 12.3 | -9.7 | -23.5 | -36.4 | -33.5 |
+| grill_smoke | 15.4 | -11.1 | -23.2 | -38.9 | -33.0 |
+| holograms | 33.0 | -16.3 | -21.2 | -39.4 | -34.0 |
+| parts_bins | 48.4 | -19.1 | -19.0 | -42.0 | -30.0 |
+| screens | 54.4 | -20.1 | -18.0 | -47.1 | -29.2 |
+| groups | 82.2 | -23.4 | -10.4 | -50.3 | -20.9 |
+| club | 88.6 | -23.9 | -7.0 | -46.2 | -17.8 |
+| hero | -13.0 | -0.1 | -25.4 | -26.6 | -36.6 |
+
+**The assembly** (`assemble --frames renders/film_preview --out .tmp/T10/films/preview.mp4`):
+1,944 frames, 81.00 s, **54.91 MB** (video 5.23 Mb/s, AAC 0.19 Mb/s), encoded in **16.4 s**.
+Kept as `.tmp/T10/films/preview.mp4` (ignored). The first assembly, with the mouth at its old
+moment, was 54.75 MB and passed the same check 3/3.
+
+**The check**: `GCG_RESULT=.tmp/T10/m3_check_result.json node showcase/showcase.mjs check
+.tmp/T10/films/preview.mp4 --frames renders/film_preview --preview` (no `--allow-standin`):
+**CHECK PASS 3/3**, exit 0, 10 s; the result file has the three cases, timeline `render`.
+- release-film: video-stream (h264 High 960x540 yuv420p 24 fps bt709 x3, 1944 frames, 81.000
+  s, faststart); shots-lit (mean luma 0.101 to 0.177, p99 0.475 to 0.816; next shot differs by
+  0.121 to 0.175); dissolves (worst per dissolve 0.0114 to 0.0146 against a tolerance of
+  0.0241, the coding error 0.0092 to 0.0120); no-double-image (tile medians 0.65 club>hero to
+  0.87 parts_bins>screens, a double image under 0.5); hold-and-pull (frame to frame median
+  0.0143, largest 0.0172; from the hold's first frame largest 0.0200 against a 12-frame level
+  0.0192; the pull-back's 12-frame steps 0.074 0.133 0.145 0.138 0.135 0.133 0.111 0.095 0.082
+  0.073 0.058 0.032). Qualified: the preview size.
+- release-sound: 10 parts pass (-19.20 LUFS, -3.30 dBTP in the film; no silence; stems mixed
+  from this timeline, SHA-1 3c4897eae38e; film and stems within 0.20 dB; levels-follow-model
+  0.00 dB; ends: traffic 18.6 dB louder on the street-end shots on average and 7.4 dB shot for
+  shot, the club 16.5 and 12.2 dB the other way; club low end -0.9 dB, above 1 kHz -80.7 dB).
+- sound-credits: 4 parts pass (6 recordings, CC0 1.0 x4, PDM 1.0 x1, public domain x1).
+
+**The full film's likely size.** The preview's video is 5.23 Mb/s at 960x540. The preview
+upscaled to 1920x1080 (Lanczos) and encoded with the assembly's settings: without the cap CRF
+18 asked 12.36 Mb/s (125.2 MB); with the 9 Mb/s cap, 9.05 Mb/s and **93.63 MB** with the sound,
+in 30 s. An upscale has less detail than a 1080p render, so the release film asks more still
+and the cap decides its size: **about 93 to 94 MB, against 95 MB** `[I]`, a margin of 1 to 2
+MB. x264's VBV lets the average run a little over the cap (9.05 here; 9 + 18/81 = 9.22 Mb/s
+at most, about 95.3 MB with the sound). If T12's encode comes out over 95 MB, `VIDEO.maxrate`
+8.5M gives about 88 MB `[I]`. Because the cap binds, the rain-heavy 1080p shots will be coded
+below CRF 18's quality.
+
+**What was seen**, shot by shot (film frames every 24th: `.tmp/T10/m3_look2/film_0.png`,
+`film_1.png`; contact frames at 640x360: `.tmp/T10/sheet_m3_a.png`, `_b.png`, `_hero.png`;
+the mouth every 4th frame: `.tmp/T10/m3_look/mouth_every4.png` before, `mouth_every4_o179.png`
+after the offset):
+
+- mouth (1-192): the push across the cross street toward the NIGHTWIRE MARKET board reads
+  slowly and steadily. Before the offset the HOTPOT GO van filled the whole frame at 21-37, a
+  white car crossed the still frame (85-101) and a bus covered the market at 117-160. Now: a
+  dark car's tail under the fade-in (to about 29), the market clear 30-72, a taxi in the near
+  lane 73-93 (the board stays in view), clear 94-128 with the still at 97, the van filling the
+  frame 129-141 (its tail to 149), clear to the dissolve.
+- wok (169-360): the 8-degree orbit round the two cooks reads; the flames are spiky crowns; a
+  white rain needle stands at the lower centre-left of the still frame 265
+  (`.tmp/T10/bench_cmp.png`).
+- noodle_bar (337-528): the push along the lit counter; at its end the nearest seated patron
+  grows into a dark faceless mass over a third of the frame.
+- grill_smoke (505-696): the crane from knee height (the menu boards large at the lower left,
+  the purple hooded passer-by) up to the YAKI neon over the awning, which shows only in the
+  upper half of the move; the smoke is faint.
+- holograms (673-864): the 7-degree pan across the dancer and the string lights; the dancer
+  pink-white; rain streaks heavy against the walls.
+- parts_bins (841-1032): the crane up over the bins (they open out); the browser with the green
+  jacket looms large at the start; a dark stall pole splits the left third throughout.
+- screens (1009-1200): the push on the monitors; by its end the two browsers' backs fill the
+  lower corners, the cyan-haired one about a third of the frame.
+- groups (1177-1368): the 9-degree orbit; the group mostly backs; the alley's lights behind.
+- club (1345-1536): the push and rise on VELVET OHM; strong magenta; the queue along the rope.
+- hero (1513-1944): the bowl hologram centred and still for the dissolve; the pull-back (every
+  12 frames, `.tmp/T10/m3_look/pull.png`): 1536 and 1548 nearly the same (the ease from rest),
+  HOTEL entering left by 1572, BAO right by 1596, the lantern lines and the market sign's arch
+  rising from the bottom edge 1608 to 1632, the NIGHTWIRE board settling 1644 to 1668, the hero
+  at 1680. The hold (1740, 1800, 1860, 1920) the same framing with the rain moving; the board's
+  W dims for single frames (1771 and 1933 among 44 crops every 6th frame,
+  `m3_look/sign_hold.png`: the sign's flicker). Fade: 1933 half dark, 1944 black.
+
+**Every dissolve read frame by frame** (`.tmp/T10/m3_look/dis_<k>_film.png`: all 24 film
+frames; `dis_<k>_mid.png`: the middle 12 at 480 wide; `dis_<k>_own.png`: the two shots' own
+frames at dissolve frames 0, 5, 11, 12, 18, 23; dissolve 1 again in `m3_look2/` after the
+offset). No subject appears in both shots of any dissolve, and no frame jumps:
+
+1. mouth>wok (169-192): the far-lane taxi crossing the bottom of the street fades into the wok
+   stall; mid-way the NIGHTWIRE board lies over the FIRE WOK menu. A car enters the near lane
+   only on the last frame (the mouth's weight 1/24).
+2. wok>noodle_bar (337-360): two warm stall interiors, the cooks over the seated patron; the
+   right halves cropped at 349 and 356 to be sure the striped figure is the wok's alone (it
+   is). The busiest middle of the nine, not a double image.
+3. noodle_bar>grill_smoke (505-528): the bar's counter and patrons into the low view of the
+   YAKI stall.
+4. grill_smoke>holograms (673-696): the YAKI neon, lanterns and a BAR blade sign into the view
+   up at the dancer, whose own BAR sign is another sign.
+5. holograms>parts_bins (841-864): the overhead into the parts stall.
+6. parts_bins>screens (1009-1032): the green-jacketed browser crosses over the cyan-haired one
+   at the monitors: two people of two stalls.
+7. screens>groups (1177-1200): the monitors into the group; the cyan hair and a teal cap at
+   different places.
+8. groups>club (1345-1368): looking back toward the street into the club's front; the striped
+   figure over the door mid-way.
+9. club>hero (1513-1536): VELVET OHM into the still bowl close; the club's sign over the bowl
+   mid-way.
+
+**Scene problems for polish** (not fixed here; frames are the film's):
+1. The mouth's near lane (T04's traffic seen from T09's far-sidewalk camera): five vehicles in
+   the 288-frame loop each cover a large part of the frame (scene frames about 17-41, 81-97,
+   105-157, 193-209, 253-273); even with the offset the van fills the frame at 129-141.
+2. Flames as spiky crowns (wok 169-360; grill_smoke's left edge).
+3. A white rain needle near the camera in the wok's still frame (265).
+4. The dancer hologram pink-white (holograms 673-864).
+5. The noodle bar's nearest seated patron a dark mass at the end of its shot (about 500-528).
+6. The hero, on which the film holds 10 s: dark facades about 40% of the frame (1680-1944).
+7. The market sign's W flickering dim during the hold and the fade (1771, 1933): the sign's
+   designed flicker, but it is the film's last image.
+
 ## 7. Idempotence and recovery
 
 `audio` rewrites `showcase/out/stems/`, `showcase/out/sound_bed.wav` and the stand-in, and
@@ -454,6 +601,10 @@ deletes its intermediate layers (`showcase/out/work/*.wav`, about 31 MB each) un
 (made again from nothing each time). `render` writes `showcase/timeline.json` on every run
 (the poses of the file it was given) and resumes with `--skip-existing`; frames rendered
 with other poses are not detected, so after a camera change render into an empty folder.
+A look or `--check` after the film's render takes `--timeline none`, or the timeline is
+rewritten (its `res` too) and the sound bed must be mixed again. After a change to a shot's
+move or `SCENE_OFFSET`, render that shot again (`--shots <name>`, without
+`--skip-existing`), then `audio`, `assemble`, `check`.
 `assemble` refuses a sound bed mixed for another timeline: run `audio` after `render`.
 The recordings in `showcase/audio/` change only with `CREDITS.md`; `sound-credits` fails if
 the two disagree.
@@ -529,9 +680,51 @@ the two disagree.
   Blender, ffmpeg or Node process of this task left running. Status stays in-progress: M3
   (the preview film on T09's committed cameras) and M4 are open.
 
+- [x] 2026-12-15 00:31 M3 started (third executor). A fresh build from source
+  (`node scripts/build.mjs`: 5,283 objects, 9 modules, 16.3 s), T09's ten cameras in it.
+  `--check` with M2's code (14 rays at frame 1): only `parts.s14_repair.pole.002` 0.22 m at
+  1032, as M2 found; the hero opening at 46.8 mm 11 m out.
+- [x] 00:35 to 00:58 A dense-ray probe of candidate parts_bins moves (600 rays a pose) ran 22
+  min of CPU without finishing and was stopped: `scene.ray_cast` tests every object. `--check`
+  rewritten as an exact nearest-surface measure (Decision log M3 00:59).
+- [x] 00:50 to 01:00 The closing shot's opening aimed at the bowl from 10 m (Decision log M3
+  00:50); parts_bins changed to a crane up (M3 00:55), after the probe and a look at the
+  candidates' end frames. `--check` on the fresh build (29.3 s): nothing within 0.5 m on any
+  shot; travel mouth 1.20 m, wok 0.49 m and 8.0 degrees, noodle_bar 0.80 m, grill_smoke 0.90 m
+  and 3.0 degrees (z 0.8 to 1.7), holograms 7.0 degrees, parts_bins 0.50 m and 4.0 degrees,
+  screens 0.80 m, groups 0.51 m and 9.0 degrees, club 1.43 m, hero 15.32 m and 6.9 degrees
+  (lens 46.8 to 26 mm); clip 0.10 throughout.
+- [x] 01:02 Contact frames at 640x360, 16 samples (`.tmp/T10/contact_m3/`, sheets
+  `.tmp/T10/sheet_m3_a.png`, `_b.png`, `_hero.png`), looked at: below, "M3: what was seen".
+- [x] 01:04 Frame times measured (Decision log M3 01:04); the preview render started at
+  01:05 (`node showcase/showcase.mjs render --preview --samples 8 --out renders/film_preview
+  --skip-existing`), writing `showcase/timeline.json` (960x540, all ten stills from cameras
+  `shots.<name>`). 270 frames by 01:15 (2.33 s a frame).
+- [x] 02:27 The preview render done: 2,160 frames in 4,939 s (section 6d). `audio`,
+  `assemble` (54.75 MB in 16.3 s) and `check --preview`: CHECK PASS 3/3.
+- [x] 02:30 Looked at: the film every 24th frame, the nine dissolves (all 24 frames each, the
+  middle 12 larger, the shots' own frames), the pull-back every 12 frames, the hold and the
+  fade. The mouth's traffic hid the market at the opening and over the still frame; the rest
+  of its loop rendered from the still (24 frames at 320x180) to choose a moment.
+- [x] 02:32 `SCENE_OFFSET` (mouth +179, Decision log M3 02:47); `--check --shots mouth` at the
+  new moment: nothing within 0.5 m; the mouth re-rendered (448 s), looked at every 4th frame.
+- [x] 02:41 `audio` again (the timeline now carries `scene_offset`; -19.00 LUFS, -3.30 dBTP),
+  `assemble` (54.91 MB in 16.4 s), `check --preview`: CHECK PASS 3/3 (section 6d); dissolve 1
+  and the film's first page looked at again. The 1080p size estimate (section 6d).
+- [x] 02:43 `node scripts/check-task.mjs T10`: PASS in 10.6 s (py-compile 4 files; build of
+  core alone; file-reopens and rebuild-from-source pass; its preview `.tmp/T10/check.png` is the
+  empty alley of a core-only build, looked at: nothing of T10's to see there).
+  `node scripts/gate.mjs` (strict): **GATE PASS in 121.3 s**, 12 scene cases pass,
+  `moves-through-stills PASS 3.0 s 10 shots pass through their stills (worst 6e-08 m, 0 deg;
+  the hero 265 frames from its arrival)`, with no note of a stale timeline.
+- [x] 02:46 No Blender or ffmpeg process running; the Node processes running are other
+  projects' servers, none of this task's. `showcase/timeline.json` scanned: no machine name,
+  account name or home path. Status stays in-progress: the full-quality film is T12's.
+
 Failed repairs to any behaviour: 0 (the noodle_bar move and the close's opening were changed
 once each before any check of them had passed; the double-image measure was replaced, not
-repaired).
+repaired. M3: the parts_bins move and the close's opening were each changed once, on M2's
+report, before the preview).
 
 ## 9. Surprises and discoveries
 
@@ -579,6 +772,21 @@ repaired).
   to 0.89 per tile, inside the real dissolves' range (`.tmp/T10/ghost_probe.mjs`,
   `ghost_real.mjs`): the measure catches a clean double image, not every one. Reading each
   dissolve frame by frame (M3) stays the check of record.
+- M3: `scene.ray_cast` costs about 5 ms a ray on the whole scene (it tests every object; 5,283
+  here): 600 rays a pose over nine candidate moves ran 22 min of CPU unfinished. BVH trees of
+  only the geometry near a shot's path (`mathutils.bvhtree`, `find_nearest`) give exact
+  distances for all ten shots in about 30 s. The rays had put the parts_bins pole at 0.22 m;
+  it was 0.16.
+- M3: the scene's frame matters as much as the camera for the mouth: seen from the far
+  sidewalk, every near-lane vehicle fills much of the frame, and the 288-frame traffic loop has
+  five of them. Frame 1 (the still's) happened to be clear; the film's frames 21-37 were not.
+- M3: at 1080p the assembly's 9 Mb/s cap binds (an upscaled preview asked 12.4 Mb/s at CRF
+  18): the release film's size is set by the cap, about 93.6 MB, not by its content.
+- M3: a 960x540 frame at 8 samples costs 2.3 s, of which about 1.7 s does not depend on the
+  samples (16 samples: 2.9 s): the scene's sync, the denoiser and the PNG. The preview's
+  render time is mostly that fixed cost.
+- M3: Blender's Python output reaches a pipe only when flushed: a probe piped through `grep |
+  head` showed nothing for its whole run. Write to a log file, print with `flush=True`.
 
 ## 10. Decision log
 
@@ -606,6 +814,11 @@ repaired).
 | 23:06 | `check_moves.py` computes the poses with the driver's own code on the built file and fails only on them; a `showcase/timeline.json` written for other poses is said in the note, not failed | The gate builds a fresh file while T09 changes cameras: failing on a stale timeline would fail the gate on every T09 commit until the film is re-timed. The release check reads the timeline the release render wrote |
 | 23:08 | Assembly: frames left out by `--every` are held from the last rendered (hard links in `<frames>/_seq/`); xfade's `fade` (incoming weight k/24 on dissolve frame k) and the check rebuilds each dissolve frame with that weight; CRF 18 capped at 9 Mb/s | A tiny film needs all its frames; the check must know the assembly's weights exactly to read a dissolve against its two shots; 9 Mb/s for 81 s is 91 MB of picture, under the 95 MB target with the sound |
 | 23:08 | `release-film` reads every dissolve frame against its two shots' own frames (assembly faults: a shifted, missing or misplaced frame), and adds a part `no-double-image` that asks whether a small shift brings the two shots' own frames together | Comparing the film with the cross-fade cannot see a double image that is in the shots themselves (the neighbour's): it is the cross-fade. One subject framed twice is a picture that a shift of a few pixels nearly matches; two different subjects are not. A part of the same case, not a new case |
+| M3 00:50 | The closing shot opens 10 m from the `holo_bowl` hologram's centre on the line from the hero's camera to it, looking straight at it (`OPEN_SUBJECT`, `OPEN_DISTANCE`), at 1.8 times the hero's lens; not 11 m down the hero's line of sight (`OPEN_FORWARD` is gone). The turn to the bowl is a world-vertical turn and a tilt about the camera's right axis (`_toward`), so no roll is added | T09's hero stands at x -13, z 13, about 6 m further back and 2.5 m higher than the layout's: 11 m down its line of sight the bowl sat about 12 degrees above the frame's centre, its top cut by the frame (`.tmp/T10/sheet_t09_hero.png`). Aimed from 10 m it is centred and its 4 m slot fills about nine tenths of the frame's height at 46.8 mm, as the layout's version did (`sheet1_hero.png` against `sheet_m3_hero.png`). The pull-back is 15.3 m straight back, turning 6.9 degrees down to the hero's view; `--check`: nothing within 0.5 m on any of its frames. Still D-08: the bowl is not the club shot's subject |
+| M3 00:55 | parts_bins: crane up 0.5 m tilting down 4 degrees (`rise` 0.5, `tilt` -4), not the 0.8 m truck | The truck passed 0.16 m from `parts.s14_repair.pole.002` at its last frame (exact distance; M2's rays said 0.22). Measured at every 4th frame (`.tmp/T10/m3_probe.py`): truck +0.4 m 0.35 m from the same pole, orbit 8 degrees either way 0.38 to 0.39, push 0.8 m 0.45 from `parts.s13_chips.pole.003`; push 0.6, crane 0.5 m up or down and pan 6 degrees nothing within 0.5 m. End frames of the three clear candidates looked at (`.tmp/T10/look_parts/sheet.png`): the push and the crane down end on the browser's shoulder filling the right half of the frame; the crane up ends high over the bins, which open out (a reveal), and pushes are already four of the nine moves |
+| M3 00:59 | `--check` measures the exact nearest surface (BVH trees of the geometry near the shot's path, `render_showcase.Near`), each pose at its own scene frame, instances included; not 14 rays at frame 1 | `scene.ray_cast` costs about 5 ms a ray here (it tests every object): a probe of 600 rays a pose over nine candidate moves had not finished after 22 min of CPU and was stopped. The BVH check runs all ten shots in 29.3 s, sees people and vehicles where they are on each frame, and measures the M2 truck's pole at 0.16 m. Not a gate case; it changes no threshold |
+| M3 02:47 | The mouth shot shows its scene at timeline frame + 179 (`moves.SCENE_OFFSET`, recorded per shot as `scene_offset` in the timeline and `render.json`); every other shot keeps scene frame = timeline frame. Amends M2's rule "the scene frame of a film frame is the film frame itself" for this one shot | In the preview the mouth's near-lane traffic, seen from the far sidewalk, hid the market: the HOTPOT GO van filled the whole frame at film frames 21 to 37 (the first second after the fade-in), a white car crossed the still's own frame (85 to 101), a bus and a car covered half to all of it at 105 to 165 (`.tmp/T10/m3_look/mouth_every4.png`). The traffic is periodic over 288 frames; the rest of the loop rendered from the still (`.tmp/T10/mouth_loop/`, `m3_look/mouth_loop.png`) gave near-lane passes at scene frames about 17-41, 81-97, 105-157, 193-209 and 253-273. Any 192-frame window holds most of them; +179 puts a car under the fade-in (13-29), a taxi at 73-93, the van at 125-149, and leaves the first clear seconds, the still frame and the dissolve to wok clear. The "same moment" rule mattered for shots that share animated things across a dissolve; the mouth and the wok share none but the rain, which reads the same at any moment. The traffic itself (T04) and the camera's place (T09) are not this task's: reported |
+| M3 01:04 | The preview at 8 samples (960x540, denoised as the file sets) | Measured on an idle machine (GPU 1%, no other Blender), 22 frames of wok, holograms and hero each: 8 samples 2.36 s a frame all in (51.9 s), 16 samples 2.90 s (63.8 s); the first frame of a run 3.9 to 4.4 s. 2,160 frames: 85 min at 8 against 104 at 16, and the brief's limit is about 90. Side by side at 960x540 (`.tmp/T10/bench_cmp.png`) the two show no difference that reads; about 1.7 s of each frame is fixed cost (sync, denoise, PNG), so 12 samples (about 95 min) would not fit either |
 
 ## 11. Contract change requests
 
