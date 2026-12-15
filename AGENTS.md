@@ -204,6 +204,25 @@ the orchestrator.
   `dry=1:wet=1:gtype=none:irnorm=-1`); `alimiter` needs `level=0` and `latency=1` or it
   auto-levels and delays `[O: T10]`.
 
+### Observed by T09 and T10 (2026-12-14 and 15)
+
+- The whole scene: 5,283 objects, about 236,000 faces, 682 packed images; builds in about
+  13 s; the strict gate runs in about 123 s `[O]`.
+- A 1080p frame at 32 samples takes 12.9 to 15.8 s on a quiet GPU (mean 14.5 s over the ten
+  cameras): about 9 h for the film's 2,160 frames; a 4K still at 128 samples 128 to 168 s
+  `[O: T09]`. Times taken while another Blender renders are upper bounds only.
+- The released `.blend` saved with `compress=True` is 14.1 MB (91.2 MB uncompressed).
+  Blender writes a compressed file as many Zstandard frames (46 here), and a decompressor that
+  stops after the first frame sees 67 KB of 91 MB: the `pre-push` hook's byte scan cannot see
+  inside it. `tools/release-check.mjs` walks every frame and scans for the machine's name,
+  the account name and home paths, reporting only the kind and offset `[O: T09]`.
+- ffmpeg's `xfade=fade` gives the incoming shot weight k/24 on a dissolve's k-th frame;
+  H.264 at 320x180 leaves a coding error of 0.010 to 0.013 (mostly rain); the film is encoded
+  CRF 18 capped at 9 Mb/s `[O: T10]`.
+- The film check's double-image measure (a median over 4x3 tiles) catches a clean double
+  image, not every one: with rain and people moving, doubles read inside the real dissolves'
+  range. Reading every dissolve frame by frame stays the check of record `[O: T10]`.
+
 ### Carried over from the neighbour's build (each `[N]` until seen here)
 
 - A generated image whose pixels were never written does not pack: `pack()` does nothing,
