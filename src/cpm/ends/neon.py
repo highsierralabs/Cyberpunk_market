@@ -136,8 +136,9 @@ def market_sign(ctx):
     """NIGHTWIRE MARKET over the mouth: a steel truss across the alley between the two building
     faces, a dark board hung from it in the slot's rectangle, the name in pink neon tubes on the
     street side with the word MARKET and invented glyphs in cyan under it, a cyan arch tube over
-    the truss, and the back (the alley side) lettered in yellow glyphs. One letter buzzes.
-    Returns the lettering objects (tagged cpm_neon, cpm_slot=market_sign)."""
+    the truss, and the back (the alley side) lettered in yellow glyphs. The street side's letters
+    hold steady (the film opens under them and its last image is the hero; T11, P9); one glyph
+    on the back buzzes. Returns the lettering objects (tagged cpm_neon, cpm_slot=market_sign)."""
     M = _mats.get(ctx)
     slot = layout.SIGN_SLOTS["market_sign"]
     fr = Frame(slot.center, slot.normal)
@@ -175,12 +176,12 @@ def market_sign(ctx):
     pink = M.neon("neon_pink", NEON_STRENGTH)
     cyan = M.neon("neon_cyan", NEON_STRENGTH)
     yellow = M.neon("neon_yellow", NEON_STRENGTH)
-    buzz = M.neon_flicker("neon_market_buzz", "neon_pink", seed=4401, kind="buzz", strength=NEON_STRENGTH)
+    buzz = M.neon_flicker("neon_market_buzz", "neon_yellow", seed=4401, kind="buzz", strength=NEON_STRENGTH)
     letters = kit.Mesh()
     w_out = depth / 2 + 0.06
     cell = 0.105
     tw = text_width(MARKET_NAME, cell)
-    text_tubes(letters, fr, MARKET_NAME, -tw / 2, H / 2 - 0.16, cell, 0.032, pink, w=w_out, alt={5: buzz})
+    text_tubes(letters, fr, MARKET_NAME, -tw / 2, H / 2 - 0.16, cell, 0.032, pink, w=w_out)
     sub = font.kana(3, 4402) + " " + MARKET_SUB + " " + font.kana(3, 4403)
     c2 = 0.048
     tw2 = text_width(sub, c2)
@@ -198,7 +199,7 @@ def market_sign(ctx):
     bk = font.kana(5, 4404)
     cb = 0.11
     twb = text_width(bk, cb)
-    text_tubes(letters, back, bk, -twb / 2, H / 2 - 0.17, cb, 0.03, yellow, w=w_out)
+    text_tubes(letters, back, bk, -twb / 2, H / 2 - 0.17, cb, 0.03, yellow, w=w_out, alt={3: buzz})
     ty = "THANK YOU"
     twt = text_width(ty, 0.045)
     text_tubes(letters, back, ty, -twt / 2, -H / 2 + 0.12 + 6 * 0.045, 0.045, 0.016, pink, w=w_out)
@@ -289,7 +290,8 @@ def club_sign(ctx, pulse_mats):
         bulbs.box((0.06, 0.06, 0.06), fr.p(u, v, 0.05), pulse_mats[i % len(pulse_mats)])
     bu = bulbs.emit(ctx, "club_sign_bulbs")
     kit.tag(bu, "cpm_prop", "marquee_bulbs")
-    lo = kit.light(ctx, "club_sign_spill", "AREA", (cx - 0.7, cy, cz - H / 2 - 0.2), 160.0, (0.9, 0.2, 1.0),
+    # T11: cyan, like OHM's tubes, where magenta (0.9, 0.2, 1.0) added to the doorway's wash
+    lo = kit.light(ctx, "club_sign_spill", "AREA", (cx - 0.7, cy, cz - H / 2 - 0.2), 160.0, (0.3, 0.75, 1.0),
                    "sign_spill", size=(0.6, 5.0), volume=False)
     kit.aim(lo, (cx - 4.0, cy, 0.0))
     return out

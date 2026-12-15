@@ -7,7 +7,7 @@ direction. Its y is keyed over the loop (`core.anim.LOOP_FRAMES`) with a Cycles 
 drives the lane from one end (y -60 or 60, out of every view) to the other in `travel` of the
 loop, LINEAR, then waits at the far end until its next pass; so it repeats exactly every 288
 frames and carries on through the film's 2,160. Passes are spread so a vehicle crosses the
-mouth (y = 0) about every 1.2 s, the two lanes interleaved.
+mouth (y = 0) at least every 2.5 s, the two lanes interleaved.
 
 Invented: the bus line (7 HARBOR LOOP), its noodle advertisement, the van's HOTPOT GO, the
 number plates. TAXI is the ordinary word.
@@ -27,15 +27,23 @@ FLEET = (
     (0, "sedan", "#7a1f2a", 6, 0.82),
     (0, "taxi", "#d8b020", 64, 0.80),
     (0, "bus", "#1f6a5a", 122, 0.95),
+    (0, "van", "#c8c4b8", 151, 0.90),
     (0, "hatch", "#2d4a6e", 180, 0.86),
-    (0, "bike", "#141418", 238, 0.62),
-    (1, "van", "#c8c4b8", 35, 0.90),
-    (1, "sedan", "#d8d8dc", 93, 0.80),
+    (0, "sedan", "#18181e", 238, 0.78),
+    (1, "bike", "#141418", 93, 0.62),
     (1, "hatch", "#3a6a3a", 151, 0.84),
-    (1, "sedan", "#18181e", 209, 0.78),
-    (1, "taxi", "#d8b020", 267, 0.82),
 )
-"""Ten vehicles, five a lane: cars, two taxis, a bus, a van and a motorbike."""
+"""Eight vehicles: cars, a taxi, a bus and a van on the lane by the alley's mouth
+(`toward_north`, x -5.5), a motorbike and a small car on the far lane (`toward_south`, x -9.9).
+
+T11: the far lane runs 2.7 m in front of the `mouth` still's camera on the far sidewalk, and
+each of its five vehicles (a van, three cars, a taxi) filled the frame as it passed. It now
+carries only the motorbike and the hatchback, which cross the camera's line at scene frames
+about 85 and 140, outside the mouth shot's frames (scene 180 to 287 and 0 to 83 with its
+SCENE_OFFSET of 179). The van and the bus, the two big ones, pass the mouth at scene frames
+about 129 and 157, also outside them; the cars and the taxi of the near lane, 7 m from that
+camera, pass inside them. A vehicle crosses the mouth (y = 0) at least every 58 frames, both
+lanes together. No two vehicles of a lane come within 10 m of each other while in view."""
 
 HEADLIGHT = "#fff0d8"
 TAIL = "#ff1a20"

@@ -38,7 +38,7 @@ STYLE = {
     "wok": (12, 72, 0.34, 1.3, 1.9, "steam"),
     "pot": (12, 96, 0.32, 1.2, 1.8, "steam"),
     "steamer": (14, 72, 0.36, 1.4, 2.0, "steam"),
-    "grill": (14, 96, 0.40, 1.6, 2.2, "smoke"),
+    "grill": (20, 96, 0.46, 1.8, 2.3, "smoke"),   # T11: 14 cards of 0.40 m read faint (grill_smoke)
     "griddle": (10, 96, 0.32, 1.2, 1.9, "smoke"),
     "fryer": (8, 96, 0.28, 0.9, 1.6, "steam"),
     "kettle": (6, 96, 0.20, 0.7, 1.4, "steam"),
@@ -48,7 +48,7 @@ STYLE = {
 LOOK = {
     # (puff colour, opacity, occlusion, glow, glow colour)
     "steam": ("#dcdde2", 0.62, 0.28, 0.035, "#b8b4b0"),
-    "smoke": ("#90939c", 0.7, 0.45, 0.02, "#8a8680"),
+    "smoke": ("#a4a6ae", 0.8, 0.45, 0.03, "#8a8680"),   # T11: from #90939c, 0.7, 0.02: faint
 }
 """opacity: how much of a puff's own light it shows (its alpha times this); occlusion: how much
 of what is behind it it hides, per unit of opacity (steam scatters more than it blocks, so a

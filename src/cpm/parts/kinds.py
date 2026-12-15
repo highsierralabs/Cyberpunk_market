@@ -299,7 +299,15 @@ def fill_heap(sc, stall, rng, center, yaw, inner, floor_z, recipe, n, mound):
         if kd.shape == "ring":
             rx, ry = rx * 0.6, ry * 0.6
         s = rng.uniform(0.85, 1.15)
-        sc.add(stall, k, (center[0] + dx, center[1] + dy, max(floor_z, z)), (rx, ry, rng.uniform(0, 2 * math.pi)), s)
+        rz = rng.uniform(0, 2 * math.pi)
+        if kd.size[0] > 8 * kd.size[1]:
+            # T11: a long thin part (an IC tube) lies nearly flat along the bin's long side, as
+            # tubes are packed; at random tilts and turns they stood out of the box as a white
+            # starburst (same draws, so the other parts keep their places)
+            rx, ry = rx * 0.08, ry * 0.08
+            rz = yaw + (0.0 if iw >= idp else math.pi / 2) + (rz - math.pi) * 0.04
+            z = floor_z + h + abs(z - floor_z - h) * 0.3
+        sc.add(stall, k, (center[0] + dx, center[1] + dy, max(floor_z, z)), (rx, ry, rz), s)
     return n
 
 

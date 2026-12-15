@@ -197,11 +197,15 @@ def offset_pose(still, k, push=0.0, truck=0.0, rise=0.0, orbit=0.0, pan=0.0, til
 
 SCENE_OFFSET = {"mouth": 179}
 """Scene frames added to a shot's timeline frames (0 for a shot not named): which moment of the
-scene's 288-frame loop the shot shows. The mouth's near lane carries a van (scene frames about
-17 to 41), a white car (81 to 97), a bus and a car (105 to 157), a car (193 to 209) and a taxi
-(253 to 273), each filling much of the frame from the far sidewalk; with no offset the van
-filled the whole frame just after the fade-in and the white car crossed the still's frame. At
-+179 the still's frame, the first visible seconds and the dissolve are clear (M3)."""
+scene's 288-frame loop the shot shows. M3 chose +179 when the lane 2.7 m in front of the mouth's
+camera carried five vehicles that each filled the frame. T11 thinned that lane to a motorbike
+and a hatchback (`ends.traffic.FLEET`), which cross the camera's line at scene frames about 85
+and 140: outside this shot's scene frames (180 to 287, then 0 to 83); the bus and the van pass
+outside them too. The lane by the alley's mouth, 7 m from the camera, passes in front of the
+mouth at about film frames 7 (a hatchback, under the fade-in), 65 (a dark sedan), 121 (the red
+sedan) and 179 (a taxi, in the dissolve): cars passing at the street end, none at the still's
+frame (96). With no offset the motorbike would cross the camera's line at film frame 85 and
+the bus the mouth at 129."""
 
 
 class Shot:
@@ -235,16 +239,29 @@ def _move(name, still, note, kind, **amp):
 
 
 OPEN_SUBJECT = "holo_bowl"
-"""The closing shot opens on this hologram (`layout.HOLO_SLOTS`): the noodle bowl over the
-aisle at x 12, at the middle of the hero's frame (7 degrees above its centre from T09's hero),
-and not the club shot's subject (D-08)."""
-OPEN_DISTANCE = 10.0
-"""... from this many metres, on the line from the hero's camera to the hologram's centre and
-looking straight at it, then pulls back along that line to the hero (the camera turning from
-the hologram to the hero's own direction on the way)."""
-OPEN_LENS = 1.8
-"""... with a lens this many times the hero's (a close framing: the 4 m hologram fills about
-nine tenths of the frame's height at 10 m and 47 mm), widening to the hero's on the way back."""
+"""The closing shot opens on this (`layout.HOLO_SLOTS`, or a `layout.CABLE_SPANS` name): the
+noodle bowl hologram over the aisle at x 12, 9 m up, at the top middle of the hero's frame
+(T11's hero looks down the alley from the mouth at 3.6 m), and not the club shot's subject
+(D-08)."""
+OPEN_DISTANCE = 5.5
+"""... from this many metres, on the line from the hero's camera to the subject and looking
+straight at it (up, about 22 degrees), then pulls back along that line to the hero, about
+8.6 m, down over the first string of bulbs and under the market sign's board (the camera
+turning from the subject to the hero's own direction on the way). T09's hero was 26 m from the
+hologram and opened 10 m from it."""
+OPEN_LENS = 1.35
+"""... with a lens this many times the hero's (a close framing: the 4 m hologram fills most of
+the frame's height at 5.5 m and 23 mm), widening to the hero's 17 mm on the way back."""
+
+
+def subject_point(name):
+    """The world point the closing shot opens on: a hologram slot's centre, or a cable span's
+    middle at its sag, 0.3 m lower (where its lanterns hang)."""
+    if name in layout.HOLO_SLOTS:
+        return Vector(layout.HOLO_SLOTS[name].center)
+    s = layout.CABLE_SPANS[name]
+    mid = (Vector(s.p0) + Vector(s.p1)) * 0.5
+    return mid - Vector((0.0, 0.0, s.sag + 0.3))
 
 
 def _toward(p0, d):
@@ -259,11 +276,11 @@ def _toward(p0, d):
 
 
 def opening_pose(hero):
-    """The closing shot's opening: OPEN_DISTANCE from the OPEN_SUBJECT hologram on the line from
-    the hero to it, looking at it, at OPEN_LENS times the hero's lens (the hero's own place
-    when the hologram is nearer than that)."""
+    """The closing shot's opening: OPEN_DISTANCE from the OPEN_SUBJECT on the line from the hero
+    to it, looking at it, at OPEN_LENS times the hero's lens (the hero's own place when the
+    subject is nearer than that)."""
     p0 = hero.pose
-    subj = Vector(layout.HOLO_SLOTS[OPEN_SUBJECT].center)
+    subj = subject_point(OPEN_SUBJECT)
     d = subj - p0.loc
     loc = subj - d.normalized() * OPEN_DISTANCE if d.length > OPEN_DISTANCE else p0.loc.copy()
     rot = _toward(p0, d)
@@ -287,7 +304,7 @@ def _closing(hero):
         clip, focus = _clip_and_focus(hero, loc, rot)
         return Pose(loc, rot, lens, p0.shift, clip, focus)
     turn = angle_deg(o.rot, p0.rot)
-    note = ("opens %.1f m from the %s hologram at the middle of the hero's frame, looking at it at %.0f mm, still for "
+    note = ("opens %.1f m from %s near the middle of the hero's frame, looking at it at %.0f mm, still for "
             "%d frames, pulls back %.1f m to the hero (%d frames, %.0f s, eased from rest to rest), turning %.1f degrees "
             "to its view and widening to %.0f mm, holds %d frames, then the %d-frame fade" % (
                 OPEN_DISTANCE, OPEN_SUBJECT, o.lens, CLOSE_LEAD, (o.loc - p0.loc).length, PULL, PULL / FPS, turn,

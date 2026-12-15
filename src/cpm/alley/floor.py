@@ -23,8 +23,12 @@ def _uv_rect(x0, x1, y0, y1, u_of, v_of):
 
 def build_floor(ctx):
     """The floor object (z = 0, its top), returned."""
-    aisle = mats.wet(ctx, "aisle", tex.aisle, rough_dry=0.5, rough_wet=0.025, darken=0.45)
-    band = mats.wet(ctx, "band", tex.band, rough_dry=0.62, rough_wet=0.04, darken=0.5)
+    # T11: puddles a little less mirror-smooth and a shade less dark (0.025 and 0.45 in the aisle):
+    # seen from a standing camera they mirrored the dark facades and read as black holes
+    # (noodle_bar). Darkening 0.62 lifted the hero's median luminance too near dark-with-accents'
+    # limit; 0.52 and 0.55.
+    aisle = mats.wet(ctx, "aisle", tex.aisle, rough_dry=0.5, rough_wet=0.06, darken=0.52)
+    band = mats.wet(ctx, "band", tex.band, rough_dry=0.62, rough_wet=0.07, darken=0.55)
     fore = mats.wet(ctx, "forecourt", tex.forecourt, rough_dry=0.22, rough_wet=0.02, darken=0.6)
     m = Mesh()
     z = L.FLOOR_Z

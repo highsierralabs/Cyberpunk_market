@@ -160,6 +160,27 @@ def torso_md(b, kind):
     return md
 
 
+QUEUE_TURN = 0.7
+"""How far (0..1) a queue member turns from the anchor's heading toward the club's door (T11)."""
+
+HEADING_OVERRIDES = {"group_g5_1": 75.0, "group_g5_2": -45.0}
+"""Anchors turned from the layout's heading (T11): two of the `groups` still's group turned
+toward the alley's club end mid-conversation, three-quarter to the camera, where they stood
+with their backs to it."""
+
+
+def heading_of(a):
+    """The heading (degrees) a person's root turns to: the anchor's, except a queue member,
+    turned QUEUE_TURN of the way toward the club's door (it read as facing the shutter beside
+    the queue), and the HEADING_OVERRIDES (T11)."""
+    if a.name in HEADING_OVERRIDES:
+        return HEADING_OVERRIDES[a.name]
+    if a.role == "queue":
+        door = layout.CLUB_END.entrance.center
+        to_door = layout.heading_to((a.x, a.y), door)
+        return a.heading + QUEUE_TURN * (((to_door - a.heading) + 180.0) % 360.0 - 180.0)
+    return a.heading
+
 HAIR_STYLES = ("short", "buzz", "long", "bun", "ponytail", "mohawk", "bald")
 HEADWEAR = ("", "cook_cap", "cap", "bandana", "beanie", "hood")
 ACCENTS = ("", "visor", "earpiece", "loupe")
@@ -211,8 +232,9 @@ def head_md(b, hair, wear, accent):
         md.add(lathe([(0.15 * k, 0.096 * k, 0.106 * k, 0.0, 0.002 * k), (0.19 * k, 0.094 * k, 0.104 * k, 0.0, 0.006 * k)],
                      8, 0.5, bottom=False, top=False), 2)
     elif wear == "beanie":
-        md.add(lathe([(0.13 * k, 0.1 * k, 0.11 * k, 0.0, 0.006 * k), (0.22 * k, 0.088 * k, 0.098 * k, 0.0, 0.01 * k),
-                      (0.27 * k, 0.05 * k, 0.055 * k, 0.0, 0.014 * k)], 8, 0.5, bottom=False), 2)
+        # T11: snugger and higher on the skull (it came down to 0.13 and read as swallowing the head)
+        md.add(lathe([(0.155 * k, 0.096 * k, 0.106 * k, 0.0, 0.006 * k), (0.222 * k, 0.085 * k, 0.095 * k, 0.0, 0.01 * k),
+                      (0.266 * k, 0.048 * k, 0.053 * k, 0.0, 0.014 * k)], 8, 0.5, bottom=False), 2)
     elif wear == "hood":
         md.add(lathe([(-0.06 * k, 0.12 * k, 0.12 * k, 0.0, 0.03 * k), (0.06 * k, 0.112 * k, 0.122 * k, 0.0, 0.005 * k),
                       (0.18 * k, 0.106 * k, 0.118 * k, 0.0, 0.0), (0.26 * k, 0.07 * k, 0.08 * k, 0.0, 0.01 * k),
@@ -339,7 +361,7 @@ class Person:
         root.empty_display_size = 0.25
         ctx.link(root)
         root.location = a.pos
-        root.rotation_euler = (0.0, 0.0, layout.yaw(a.heading, -90.0))
+        root.rotation_euler = (0.0, 0.0, layout.yaw(heading_of(a), -90.0))
         cscene.tag(root, "cpm_person", a.name)
         cscene.tag(root, "cpm_role", a.role)
         cscene.tag(root, "cpm_group", a.group or "none")

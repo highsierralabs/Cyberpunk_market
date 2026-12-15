@@ -360,7 +360,7 @@ def banner(ctx, st, slot):
 HOLO_LOOK = {
     "holo_bowl": (sprites.ORANGE, 1.8, 0.9, 101),
     "holo_koi": (sprites.CYAN, 1.8, 0.85, 102),
-    "holo_dancer": (sprites.PINK, 1.8, 0.9, 103),
+    "holo_dancer": (sprites.PINK, 1.5, 0.9, 103),   # T11: 1.8 -> 1.5, it read near pastel (P4)
     "holo_face": (sprites.CYAN, 1.7, 0.85, 104),
     "holo_chip": (sprites.VIOLET, 1.8, 0.9, 105),
     "holo_text": (sprites.PINK, 2.0, 0.95, 106),

@@ -48,7 +48,9 @@ def test_root_turns_to_the_heading():
         p = ppl[name]
         a = p.anchor
         fwd = p.root.matrix_basis.to_3x3() @ Vector((0.0, -1.0, 0.0))
-        want = layout.facing(a.heading)
+        # T11: the module may turn a person from the anchor's heading (body.heading_of)
+        from cpm.people import body
+        want = layout.facing(body.heading_of(a))
         assert abs(fwd.x - want[0]) < 1e-5 and abs(fwd.y - want[1]) < 1e-5, name
 
 

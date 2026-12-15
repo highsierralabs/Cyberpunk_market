@@ -132,8 +132,10 @@ def tiles(col, seed, grime=0.12):
             c.rect(tx * 4, ty * 4, 3, 3, _jit(col, rng, 0.07))
     for _ in range(3):
         tx, ty = int(rng.integers(8)), int(rng.integers(8))
-        c.pixel(tx * 4 + 1, ty * 4 + 1, _dark(col, 0.5))
-    c.dither(_dark(col, 0.55), grime, seed=seed + 1)
+        c.pixel(tx * 4 + 1, ty * 4 + 1, _dark(col, 0.72))
+    # T11: grime a shade, not half, darker: scattered half-dark texels inside 3-texel tiles read as
+    # a QR code on the wok stall's back wall at the close still's distance (P8)
+    c.dither(_dark(col, 0.84), grime, seed=seed + 1)
     return c
 
 
@@ -154,7 +156,7 @@ def painted(col, seed, number=True):
 def shelf_back(col="#8a8676", seed=51):
     """The splash-back behind a stall: greasy tiles, soot along the top."""
     c = tiles(col, seed, grime=0.22)
-    c.dither("#1a1612", 0.3, seed=seed + 1, region=(0, 0, 32, 8))
+    c.dither(_dark(col, 0.6), 0.3, seed=seed + 1, region=(0, 0, 32, 8))   # T11: soot a shade, not near-black
     return c
 
 
@@ -173,10 +175,11 @@ def crate(col, seed):
 
 
 def wok_steel():
-    """A seasoned wok: near-black with blue-bronze heat tint and burnt specks."""
-    c = Canvas(32, 32, "#141416")
-    c.dither("#3a3a60", 0.18, seed=61)
-    c.dither("#5a4022", 0.10, seed=62)
+    """A seasoned wok: dark steel with blue-bronze heat tint and burnt specks (T11: lifted from
+    near-black so the flame lights its bowl and it reads as a wok, not a dark slab)."""
+    c = Canvas(32, 32, "#34343c")
+    c.dither("#5a5a8c", 0.22, seed=61)
+    c.dither("#8a6232", 0.14, seed=62)
     c.noise(0.15, seed=63)
     return c
 

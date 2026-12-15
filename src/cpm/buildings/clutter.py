@@ -193,8 +193,28 @@ def pole(ctx, S, f, pr):
     span = (ln - 0.3) / 4
     fr.poly(mb, [(uc, zb, 0.3), (uc, zb, ln - 0.05), (uc, zt + 0.1, ln - 0.05), (uc, zt + 0.01, 0.3)],
             1 + r.randrange(2), uv=[(off, 0), (off + span, 0), (off + span, 1), (off, 1)], facing=fr.U)
-    return [_emit(ctx, mb, "%s_pole_%.1f_%d" % (f.name, uc, int(zt * 10)), [S["tank_wood"], S["laundry"],
-                                                                            S["laundry_b"]], f.side, "laundry")]
+    out = [_emit(ctx, mb, "%s_pole_%.1f_%d" % (f.name, uc, int(zt * 10)), [S["tank_wood"], S["laundry"],
+                                                                           S["laundry_b"]], f.side, "laundry")]
+    if zt < POLE_LIT_BELOW:
+        # T11: the windows' light either side of the washing, which hangs edge-on to the face and
+        # faces along the alley (unlit, the laundry was not seen in any still)
+        for k, du in enumerate((-0.7, 0.7)):
+            li = bpy.data.lights.new(ctx.name("%s_pl_%.1f_%d_%d" % (f.name, uc, int(zt * 10), k)), "POINT")
+            li.energy = 35.0
+            li.color = palette.linear("#ffd8a8")
+            li.shadow_soft_size = 0.2
+            lob = bpy.data.objects.new(li.name, li)
+            lob.location = fr.p(uc + du, zb + 0.1, min(ln * 0.5, 0.8))
+            ctx.link(lob)
+            lob.visible_transmission = False
+            lob.visible_glossy = False
+            scene.tag(lob, "cpm_module_light", "window")
+            out.append(lob)
+    return out
+
+
+POLE_LIT_BELOW = 22.0
+"""Laundry poles whose top is below this (metres) get a warm light under their washing (T11)."""
 
 
 def fire_escape(ctx, S, f, pr):

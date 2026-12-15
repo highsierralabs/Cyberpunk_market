@@ -16,9 +16,10 @@ from .kit import Batch
 
 BLUE = ((0.0, "#6ab4ff", 1.0), (0.3, "#2a6aff", 0.95), (0.6, "#1a3ae0", 0.7), (0.85, "#10208a", 0.3))
 """A gas flame: white-cyan at the burner, blue, deep blue, gone at the tip."""
-ORANGE = ((0.0, "#ff9a1a", 1.0), (0.3, "#ff6a0a", 1.0), (0.55, "#e83a08", 0.9), (0.8, "#a01a06", 0.6),
+ORANGE = ((0.0, "#ffa526", 0.95), (0.3, "#ff6a0a", 0.85), (0.55, "#e83a08", 0.6), (0.8, "#a01a06", 0.3),
           (0.95, "#601006", 0.0))
-"""A wok's flare: yellow-white, gold, orange, red, gone."""
+"""A wok's flare: yellow-white, gold, orange, red, gone (T11: see-through from the middle up,
+where it read as opaque cones)."""
 EMBER = ((0.0, "#ffd060", 1.0), (0.4, "#ff7a1a", 0.9), (0.75, "#c02a0a", 0.5), (0.92, "#601008", 0.0))
 """Small licks over coals."""
 
@@ -100,13 +101,30 @@ def tongue(b, base, radius, height, width, lean, angle, m):
     b.poly(v, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], m)
 
 
-def ring(ctx, name, base, radius, n, height, width, lean, m, rng, jitter=0.35):
-    """A ring of n tongues around base: a flame object, origin at base, tagged cpm_flame."""
+def ring(ctx, name, base, radius, n, height, width, lean, m, rng, jitter=0.35, uneven=False, cap=None):
+    """A ring of n tongues around base: a flame object, origin at base, tagged cpm_flame.
+    uneven (T11): the tongues at random angles (bunched and gapped), radii and leans, so a
+    flare licks up rather than standing as an even crown. cap (T11): (ux, uy, reach): a tongue
+    turned toward (ux, uy) (the cook) reaches no further than `reach` from the centre, so the
+    flare stays out of the cook's work box."""
     b = Batch()
     for i in range(n):
-        a = 2 * math.pi * (i + rng.random() * 0.3) / n
+        if uneven:
+            a = 2 * math.pi * rng.random()
+            r = radius * (0.95 + 0.15 * rng.random())
+            ln = lean * (0.85 + 0.45 * rng.random())
+            if cap is not None:
+                ux, uy, reach = cap
+                toward = math.cos(a) * ux + math.sin(a) * uy
+                if toward > 0.0:
+                    # the tip and the base's corner along the cook's direction stay inside reach
+                    r = min(r, (reach - width) / max(toward, 1e-6))
+                    ln = max(0.0, min(ln, (reach - width) / max(toward, 1e-6) - r))
+        else:
+            a = 2 * math.pi * (i + rng.random() * 0.3) / n
+            r, ln = radius, lean
         h = height * (1.0 - jitter / 2 + jitter * rng.random())
-        tongue(b, base, radius, h, width, lean, a, m)
+        tongue(b, base, r, h, width, ln, a, m)
     o = b.obj(ctx, name, origin=base)
     return finish(o, rng)
 

@@ -395,11 +395,24 @@ def poster(seed, title, sub, col):
 
 
 def club_inside(frame=0):
-    """128 x 96: the glow seen through the club's door: a hall going down, a haze of magenta and
-    blue light, dancers' silhouettes, a light bar. Emissive."""
+    """128 x 96: the glow seen through the club's door: light and haze, not a picture. A hall
+    going down, magenta haze brightest at its middle, a few beams of light slanting down
+    through it, a light bar and the far wall's light grid. Emissive.
+
+    T11: the hall held fourteen dancers' silhouettes 16 to 26 texels tall, which read from the
+    alley as a flat skyline picture in the doorway; the beams and the haze read as light."""
     rng = _rng(480 + frame)
     c = Canvas(128, 96, "#2a0a3a")
-    c.gradient("#ff2ec4", "#1a0628", region=(0, 0, 128, 96))
+    c.gradient("#ff3ad0", "#1a0628", region=(0, 0, 128, 96))
+    # a brighter core of haze in the middle of the hall
+    c.gradient("#ff8ae4", "#a0209a", region=(40, 18, 48, 40))
+    # beams from the ceiling, slanting down, broken by the haze
+    for k in range(7):
+        x0 = int(rng.integers(4, 120))
+        dx = int(rng.integers(-14, 15))
+        col = ("#ffb0f0", "#8af0ff", "#ffb0f0", "#ffd0f8")[k % 4]
+        c.line(x0, 9, x0 + dx, 58, col)
+        c.line(x0 + 1, 9, x0 + dx + 1, 58, col)
     # the far wall's light grid
     for x in range(8, 128, 14):
         c.rect(x, 6, 8, 3, "#19f6ff")
@@ -407,17 +420,8 @@ def club_inside(frame=0):
     # steps down into the room
     for k in range(6):
         y = 60 + k * 6
-        c.rect(0, y, 128, 2, "#120418")
-    # dancers
-    for _ in range(14):
-        x = int(rng.integers(0, 124))
-        h = int(rng.integers(16, 26))
-        y = 58 - h + int(rng.integers(0, 6))
-        c.rect(x, y, 5, h, "#0a0210")
-        c.rect(x + 1, y - 5, 4, 5, "#0a0210")
-        if rng.random() < 0.5:
-            c.line(x, y + 2, x - 3, y - 6, "#0a0210")
-    c.dither("#d61aff", 0.06, seed=481)
+        c.rect(0, y, 128, 2, "#3a0c40")
+    c.dither("#7a1a70", 0.08, seed=481)
     return c
 
 

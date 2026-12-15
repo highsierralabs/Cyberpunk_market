@@ -72,7 +72,7 @@ def outfit(dl, a, standing):
         lk["accent"] = looks.glow(dl.glow.deal(), 3.0) if lk["torso"] == "trim" else looks.cloth(dl.top.deal(), "plain")
         wear = rng.choice(("", "", "cap", "beanie", ""))
         lk["wear"] = wear
-        lk["wear_mat"] = looks.cloth(dl.top.deal(), "knit")
+        lk["wear_mat"] = looks.cloth(dl.top.deal(), "plain" if wear == "beanie" else "knit")
         if a.pose == "repair_sit":
             lk["head_accent"] = "loupe"
             lk["glow"] = looks.glow("neon_cyan", 4.0)
@@ -82,8 +82,9 @@ def outfit(dl, a, standing):
             lk["glow"] = looks.glow(dl.glow.deal(), 3.0)
         return lk
     if role == "bouncer":
-        top = looks.cloth("cloth_black", "plain")
-        lk.update(top=top, sleeve=top, cuff=top, torso="jacket", accent=looks.cloth("#2a2a30", "plain"),
+        # T11: a charcoal jacket with lit trim (in black he was lost against the club's dark wall)
+        top = looks.cloth("#34343e", "plain")
+        lk.update(top=top, sleeve=top, cuff=top, torso="trim", accent=looks.glow("neon_cyan", 3.0),
                   bottom=looks.cloth("#16161a", "plain"), hair_style="buzz", head_accent="earpiece",
                   glow=looks.glow("neon_red", 4.0), wear="")
         return lk
@@ -107,14 +108,35 @@ def outfit(dl, a, standing):
     if a.pose == "walk_umbrella" and wear == "hood":
         wear = ""
     lk["wear"] = wear
-    lk["wear_mat"] = top if wear == "hood" else looks.cloth(dl.top.deal(), "knit")
+    # T11: headwear in plain cloth: a hood in the top's colour (a hood cut from a striped top read
+    # as a striped dome swallowing the head down to the neck), a beanie plain rather than ribbed
+    lk["wear_mat"] = (looks.cloth(col, "plain") if wear == "hood" else
+                      looks.cloth(dl.top.deal(), "plain" if wear == "beanie" else "knit"))
     acc = dl.accent.deal()
     if role in ("queue", "passer") and not acc and rng.random() < 0.25:
         acc = "visor"
     if acc:
         lk["head_accent"] = acc
         lk["glow"] = looks.glow(dl.glow.deal(), 3.5)
+    if a.name in LOOK_OVERRIDES:
+        # T11: after every deal, so nobody else's look changes
+        col, pat, glow = LOOK_OVERRIDES[a.name]
+        top = looks.cloth(col, pat)
+        lk.update(top=top, sleeve=top, cuff=top)
+        if lk.get("wear") == "hood":
+            lk["wear_mat"] = looks.cloth(col, "plain")
+        if glow:
+            lk["head_accent"] = "visor"
+            lk["glow"] = looks.glow(glow, 3.5)
     return lk
+
+
+LOOK_OVERRIDES = {
+    "seated_s04_noodles_seat1": ("#b88a3a", "plain", "neon_cyan"),
+}
+"""(top colour, pattern, visor glow or None) for anchors whose dealt look failed a still (T11):
+the patron nearest the `noodle_bar` camera, in a dark top and seen from behind, read as a dark
+faceless mass; a mustard jacket and a lit visor make a person of him."""
 
 
 def build_people(ctx):

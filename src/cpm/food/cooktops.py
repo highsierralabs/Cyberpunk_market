@@ -67,9 +67,13 @@ def wok(ctx, F, c, rng, tag):
     x, y, z = c.x, c.y, c.z
     top = _burner(b, t, x, y, z, w=0.46, h=0.12, ring_r=0.15)
     wz = top + 0.05
-    tilt = ((1.0, 0.0, 0.0), math.radians(9.0) * -F.sign, (x, y, wz))
+    # T11: tipped 12 degrees toward the aisle (it was 9 toward the cook): from the aisle the bowl,
+    # its lip and the food in it show, where its dark underside read as a slab
+    tilt = ((1.0, 0.0, 0.0), math.radians(12.0) * F.sign, (x, y, wz))
     prof = [(0.05, 0.0), (0.15, 0.035), (0.23, 0.085), (0.285, 0.15), (0.3, 0.165)]
     b.lathe(prof, (x, y, wz), t("wok_steel"), sides=12, tilt=tilt)
+    # T11: a bright rolled lip round the rim, so the bowl's round shape reads from the aisle
+    b.lathe([(0.28, 0.152), (0.305, 0.166), (0.312, 0.176)], (x, y, wz), t("aluminium"), sides=12, tilt=tilt)
     for sx in (-1, 1):  # the two ear handles along x
         b.box((0.07, 0.04, 0.03), (x + sx * 0.33, y, wz + 0.15), t("wok_steel"))
         b.box((0.06, 0.05, 0.035), (x + sx * 0.39, y, wz + 0.15), t("wood_handle"))
@@ -92,8 +96,14 @@ def wok(ctx, F, c, rng, tag):
     blue = flames.flame_material(ctx, "flame_blue_%d" % (rng.randrange(3)), flames.BLUE, 2.0, rng.randrange(1000))
     orange = flames.flame_material(ctx, "flame_wok_%d" % (rng.randrange(3)), flames.ORANGE, 1.6, rng.randrange(1000))
     out.flames.append(flames.ring(ctx, tag + "_flame_ring", (x, y, top + 0.02), 0.13, 14, 0.07, 0.035, 0.02, blue, rng))
-    out.flames.append(flames.ring(ctx, tag + "_flame_flare", (x, y, top + 0.02), 0.22, 13, 0.26, 0.05, 0.07, orange, rng,
-                                  jitter=0.9))
+    # T11: the flare starts under the wok and leans out along its wall to lick over the rim, at
+    # uneven angles and heights (it stood at 0.22 m as an even ring of spikes through the wall:
+    # a crown)
+    to_cook = math.copysign(1.0, F.y(0.0) - F.y(1.0))
+    # to the counter's back edge, less a margin and the flame's 10 % breathing in width (finish)
+    reach = (abs(y - F.y(L.STALL_DEPTH - L.COUNTER_DEPTH)) - 0.015) / 1.12
+    out.flames.append(flames.ring(ctx, tag + "_flame_flare", (x, y, top + 0.02), 0.2, 17, 0.24, 0.04, 0.18, orange, rng,
+                                  jitter=1.0, uneven=True, cap=(0.0, to_cook, reach)))
     out.lights.append(flames.flame_light(ctx, tag + "_fire", (x, y, wz + 0.3), 30.0, "flame_orange",
                                          rng.randrange(1000), light))
     return out
@@ -131,6 +141,10 @@ def pot(ctx, F, c, rng, tag):
     blue = flames.flame_material(ctx, "flame_blue_%d" % (rng.randrange(3)), flames.BLUE, 2.0, rng.randrange(1000))
     out.flames.append(flames.ring(ctx, tag + "_flame_ring", (x, y, top + 0.005), 0.15, 14, 0.06, 0.035, 0.03, blue, rng))
     out.flames.append(flames.ring(ctx, tag + "_flame_soup", (sx, y, z + 0.06), 0.1, 8, 0.04, 0.03, 0.02, blue, rng))
+    # T11 (P1): the gas's blue glow on the pot's steel, and a warm light in the steam over the
+    # broth: the noodle stall was the least striking from far away
+    out.lights.append(light(ctx, tag + "_gas", "POINT", (x, y, top + 0.03), 12.0, "#3a7aff", radius=0.1))
+    out.lights.append(light(ctx, tag + "_steam", "POINT", (x, F.y(1.75), top + 0.75), 22.0, "warm_lamp", radius=0.15))
     return out
 
 
@@ -313,7 +327,9 @@ def fryer(ctx, F, c, rng, tag):
     rb.span(rx - 0.14, rx + 0.14, F.y(1.5), F.y(1.78), z + 0.47, z + 0.53, t("steel_dark"))
     rb.span(rx - 0.12, rx + 0.12, F.y(1.52), F.y(1.76), z + 0.465, z + 0.47, t("heat_lamp"))
     out.props.append(_prop(ctx, rb, tag + "_rack", "fried_rack"))
-    out.lights.append(light(ctx, tag + "_heat", "POINT", (rx, F.y(1.64), z + 0.4), 8.0, "#ff6a2a", radius=0.08))
+    # T11 (P1): the heat lamp 8 -> 26 W, and a warm light over the oil: the fryer was the dimmest stall
+    out.lights.append(light(ctx, tag + "_heat", "POINT", (rx, F.y(1.64), z + 0.4), 26.0, "#ff6a2a", radius=0.08))
+    out.lights.append(light(ctx, tag + "_oil", "POINT", (x, F.y(1.75), z + 0.7), 20.0, "warm_lamp", radius=0.12))
     blue = flames.flame_material(ctx, "flame_blue_%d" % (rng.randrange(3)), flames.BLUE, 2.0, rng.randrange(1000))
     out.flames.append(flames.strip(ctx, tag + "_pilots", (x - hw + 0.06, F.y(d1 - 0.06), z + 0.035),
                                    (x + hw - 0.06, F.y(d1 - 0.06), z + 0.035), int(2 * hw / 0.045), 0.06, 0.025,

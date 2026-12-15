@@ -53,7 +53,9 @@ def build(ctx):
 def road(ctx):
     """The road (cpm_road), its markings, drains and a manhole."""
     M = _mats.get(ctx)
-    wet = M.wet("asphalt", tex.asphalt, mask_seed=405, cover=0.3, rough_dry=0.5, rough_wet=0.02, darken=0.45)
+    # T11: puddles a little less mirror-smooth and dark (0.02, 0.45): they mirrored the dark sky
+    # and read as black pixel blotches on the road in the mouth still (P8)
+    wet = M.wet("asphalt", tex.asphalt, mask_seed=405, cover=0.3, rough_dry=0.5, rough_wet=0.06, darken=0.62)
     m = kit.Mesh()
     r = SE.road
     m.box_minmax((r.x0, r.y0, r.z0), (r.x1, r.y1, r.z1), wet)

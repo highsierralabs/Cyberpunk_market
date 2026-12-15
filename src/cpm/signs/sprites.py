@@ -250,7 +250,9 @@ def dancer_frame(c, i, n):
     pr = 6 + 9 * ((2 * t) % 1.0)
     D.put(c, D.ring_mask(c, 18, 45.5, pr, pr * 0.22, 1.0), _c(CYAN, 0.7 * (1 - (2 * t) % 1.0)))
     body = pixel.Canvas(c.w, c.h, (0, 0, 0, 0))
-    col = _c(PINK, 0.75)
+    # T11: a deeper pink body with a pink (not pale pink-white) edge: the dancer read near
+    # pastel, pink-white, against the saturated signs (P4)
+    col = _c("#ff1ec4", 0.85)
     for a, b, w in ((hip, neck, 4.4), (sh_l, el_l, 2.4), (el_l, ha_l, 2.0), (sh_r, el_r, 2.4), (el_r, ha_r, 2.0),
                     (hip + (-1.6, 0), kn_l, 2.8), (kn_l, ft_l, 2.4), (hip + (1.6, 0), kn_r, 2.8), (kn_r, ft_r, 2.4),
                     (sh_l, sh_r, 2.0)):
@@ -260,7 +262,7 @@ def dancer_frame(c, i, n):
     D.put(body, D.line_mask(body, head[0] - 2, head[1] - 1, tail[0], tail[1], 2.0), _c(MAGENTA, 0.85))
     D.put(body, D.poly_mask(body, [tuple(hip + (-4.4, -1)), tuple(hip + (4.4, -1)), tuple(hip + (6, 4.5)),
                                    tuple(hip + (-6, 4.5))]), _c(VIOLET, 0.8))
-    D.edge(body, _c(PINK_HI, 1.0))
+    D.edge(body, _c("#ff5ad8", 1.0))
     D.layer_over(c, body)
     # sparkles that pop on the beat, and the word
     for k, (x, y) in enumerate(((5, 14), (31, 10), (4, 30), (32, 26))):

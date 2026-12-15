@@ -124,7 +124,8 @@ def entrance(ctx):
     spill = kit.light(ctx, "club_spill", "AREA", (FX + 0.7, 0.0, 1.5), 400.0, palette.linear("#ff2ec4"), "door",
                       size=(2.3, 2.6))
     spill.rotation_euler = (0.0, math.radians(90.0), 0.0)  # its -Z out of the door, toward -X
-    anim.write_pattern(spill.data, "energy", [round(v * 900.0, 1) for v in pulse_pattern(0.2, 1.0)])
+    # T11: 900 -> 600 W at the beat's peak: the club still read as one wash of magenta
+    anim.write_pattern(spill.data, "energy", [round(v * 600.0, 1) for v in pulse_pattern(0.2, 1.0)])
     magenta, violet = palette.linear("#ff2ec4"), palette.linear("#8a4aff")
     for k in range(3):
         anim.stepped(spill.data, "color", [magenta[k], violet[k]], hold=144, index=k)
@@ -191,8 +192,11 @@ def dressing(ctx):
     so = s.emit(ctx, "club_led_strips")
     kit.tag(so, "cpm_neon", True)
     # the speakers by the door
-    ring = M.pattern_lamp("speaker_ring", "neon_magenta", [v * 2.0 for v in pulse_pattern(0.2, 1.0)])
-    cone = M.flat("speaker_cone", "#1c1c22", 0.4)
+    # T11: the ring dimmer (at 2.0 it read as a white octagon outline floating by the door, the
+    # dark box unseen) and the box a shade lighter, so a speaker reads as a speaker
+    ring = M.pattern_lamp("speaker_ring", "neon_magenta", [v * 0.8 for v in pulse_pattern(0.2, 1.0)])
+    cone = M.flat("speaker_cone", "#2a2a32", 0.4)
+    dark = M.flat("speaker_box", "#24242c", 0.55)
     for k, (x, y, _) in enumerate(CE.speakers):
         sp = kit.Mesh()
         cx = x + 0.1

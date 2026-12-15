@@ -32,9 +32,25 @@ RAIN_ALLEY = layout.Box(layout.ALLEY_X0, layout.ALLEY_X1 - 0.1, -layout.ALLEY_Y 
 RAIN_STREET = layout.Box(layout.STREET_END.far_face_x, layout.ALLEY_X0, -16.0, 16.0, RAIN_Z0, RAIN_Z0 + RAIN_H)
 """The cross street from the far buildings' face to the alley's mouth, 32 m of it: what the
 `mouth` still, the `ends` view and the hero see of the street."""
-RAIN_NEAR = 1.4
-"""Metres: streaks nearer the active camera than this are hidden (no blurred bars on the lens)."""
-RAIN_LEN = (0.28, 0.52)
+RAIN_NEAR = 0.6
+"""Metres: streaks nearer the active camera than this are hidden (no blurred bars on the lens).
+T11: 1.4 -> 0.6, with RAIN_FADE_NEAR taking over: past a hard cull at 1.4 m the streaks were
+drawn at full opacity, and a still looking into a stall from the aisle (screens) had almost no
+rain in front of it. (The solid white blades by the camera in noodle_bar, screens and
+grill_smoke were the awnings' drops: `DRIP_FADE_NEAR`.)"""
+RAIN_FADE_NEAR = (0.6, 2.5)
+"""Metres from the active camera over which a streak's opacity rises from 0 to full
+(smoothstep): near drops read as faint wet streaks, as a lens sees out-of-focus rain."""
+RAIN_FADE_FAR = (22.0, 60.0)
+"""Metres from the active camera over which a streak's opacity falls back to RAIN_FAR_KEEP:
+the far column of rain (a block-long alley 24 m deep seen end on) thins to haze instead of
+piling up into the dense curtain of streaks seen against the dark facades (hero, holograms)."""
+RAIN_FAR_KEEP = 0.4
+"""What a far streak keeps of its opacity (T11)."""
+RAIN_LEN = (0.22, 0.40)
+"""T11: 0.28-0.52 -> 0.22-0.40 m. A still has no motion blur: a light rain's drop at 8 m/s is seen
+as a streak of about 0.15 to 0.3 m in a 1/30 to 1/50 s exposure. 0.18-0.34 left the rain's
+share of the hero's mean luma at 0.0030 against `rain-and-fog`'s seen threshold of 0.0028."""
 RAIN_WIDTH = 0.009
 
 # ----------------------------------------------------------------------------- splashes and drips
@@ -45,6 +61,9 @@ SPLASH_DENSITY = 1.6
 DRIP_PERIODS = (32, 48, 96)
 """As SPLASH_PERIODS; each longer than a drop's fall from an awning (about 18 frames)."""
 DRIP_SPACING = (0.22, 0.55)
+DRIP_FADE_NEAR = (1.6, 4.0)
+"""Metres from the active camera over which an awning's drops fade in (T11): a drop falling
+within about a metre of a still's camera was drawn as a solid white blade."""
 G = 9.81
 
 # ----------------------------------------------------------------------------- steam

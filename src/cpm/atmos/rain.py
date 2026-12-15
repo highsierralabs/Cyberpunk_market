@@ -33,6 +33,9 @@ RAIN_BACK = "#c8d4f0"
 crosses a light, which is how it is seen at night."""
 RAIN_EMISSION = 0.012
 RAIN_ALPHA = 0.5
+RAIN_FADE_ATTR = "atmos_rfade"
+"""T11: each streak's opacity factor (0..1) by its distance from the active camera, stored by
+the rain's GN group (`params.RAIN_FADE_NEAR`, `RAIN_FADE_FAR`) and read by its material."""
 SPLASH_EMISSION = 0.15
 DRIP_EMISSION = 0.25
 DRIP_LEN, DRIP_W = 0.055, 0.016
@@ -120,6 +123,14 @@ def rain_material(name):
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     mix = nt.nodes.new("ShaderNodeMixShader")
     mix.inputs[0].default_value = RAIN_ALPHA
+    # T11: the opacity scaled by the streak's distance fade (RAIN_FADE_ATTR, from the GN group)
+    fa = _attr_node(nt, RAIN_FADE_ATTR)
+    op = nt.nodes.new("ShaderNodeMath")
+    op.operation = "MULTIPLY"
+    op.use_clamp = True
+    op.inputs[1].default_value = RAIN_ALPHA
+    L.new(fa.outputs["Fac"], op.inputs[0])
+    L.new(op.outputs[0], mix.inputs[0])
     L.new(tr.outputs[0], mix.inputs[1])
     L.new(a3.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], out.inputs["Surface"])
@@ -188,9 +199,16 @@ def _rain_graph(ctx, material):
     cn = g.xyz(xn, cy, zn)
     cam = g.camera_location()
     sheltered = g.math("LESS_THAN", zn, g.attr("atmos_floor"))
-    near = g.math("LESS_THAN", g.vmath("DISTANCE", cn, cam), params.RAIN_NEAR)
+    dist = g.vmath("DISTANCE", cn, cam)
+    near = g.math("LESS_THAN", dist, params.RAIN_NEAR)
     keep = g.math("SUBTRACT", 1.0, g.math("MAXIMUM", sheltered, near))
     geo = g.store(geo, "atmos_keep", keep)
+    # T11: the streak's opacity by its distance from the camera (the material reads it)
+    n0, n1 = params.RAIN_FADE_NEAR
+    f0, f1 = params.RAIN_FADE_FAR
+    fade = g.math("MULTIPLY", g.map_range(dist, n0, n1, 0.0, 1.0, interp="SMOOTHSTEP"),
+                  g.map_range(dist, f0, f1, 1.0, params.RAIN_FAR_KEEP, interp="SMOOTHSTEP"))
+    geo = g.store(geo, RAIN_FADE_ATTR, fade)
     geo = g.store(geo, "atmos_right", g.facing_right(cn, cam), dtype="FLOAT_VECTOR")
     pts = g.set_position(geo, position=cn)
     w = params.RAIN_WIND
@@ -311,6 +329,11 @@ def _pulse_graph(ctx, name, kind):
                     g.math("MULTIPLY", g.math("MULTIPLY", rz, swell), stretch))
         off = g.vmath("ADD", g.vmath("SUBTRACT", loc, rel), g.xyz(0.0, 0.0, dz))
         fade = g.map_range(tau, 0.0, 6.0, 0.3, 1.0)
+        # T11: a drop near the active camera fades out (a camera under an awning's edge saw
+        # the falling, stretched drops as solid white blades: noodle_bar, screens, grill_smoke)
+        d0, d1 = params.DRIP_FADE_NEAR
+        cam_d = g.vmath("DISTANCE", g.attr("atmos_c", "FLOAT_VECTOR"), g.camera_location())
+        fade = g.math("MULTIPLY", fade, g.map_range(cam_d, d0, d1, 0.0, 1.0, interp="SMOOTHSTEP"))
     geo = g.set_position(geo, offset=off)
     geo = g.store(geo, "atmos_fade", fade)
     g.links.new(geo, out.inputs[0])
