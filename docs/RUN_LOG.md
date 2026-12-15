@@ -149,6 +149,9 @@ say in. One line each, with where the reasoning is.
 
 | Date | Decision | Where it is recorded |
 |---|---|---|
+| 2026-12-14 | The live Blender and the MCP are not used; the build runs Blender headless (the operator's Blender was not running, and the brief names Blender, not the MCP) | `architecture.md` D-02 |
+| 2026-12-14 | Answer 3 read as: the neighbour's `core` kit, its tooling and its showcase pipeline are copied and adapted; its other scene modules (atmosphere, signs, figures, ...) may be read for technique but are not copied | `plans/T00-foundation.md`, `plans/T10-film.md` |
+| 2026-12-14 | Recordings marked "Public Domain Mark 1.0" by their recordists (archive.org, radio aporee) counted as public domain under A7, used only where they fit clearly better than a CC0 or PD-dedicated file, and credited as PDM. The search found the best wok and night-market recordings only under PDM. Swapping one out later is a re-mix of minutes | `plans/T10-film.md` section 6a |
 
 ## Incidents
 

@@ -65,9 +65,56 @@ of the preview read against its two shots' own frames; the sound measured: -19 L
 minus 1, no gap, traffic and club levels by shot as the model says. Human check: the
 operator listens at the release (nobody here can listen).
 
+## 6a. The sound candidates (the search, 2026-12-14)
+
+A subagent searched Wikimedia Commons, OpenGameArt and archive.org's radio aporee ::: maps
+collection (no login anywhere) and downloaded 37 candidates to `.tmp/audio_src/<folder>/`
+(ignored; about 441 MB). Commons files matched the Commons API's SHA-1; archive.org files
+the item metadata's SHA-1; OpenGameArt publishes none. Nobody listened: descriptions are
+from each file's page, figures from ffmpeg. The orchestrator's selection rules for M1:
+
+- **Licences.** CC0 or an explicit public-domain dedication (Commons `PD-author`) first.
+  The radio aporee files on archive.org carry the **Public Domain Mark 1.0**, applied by the
+  recordists to their own recordings: counted as public domain under A7, used only where it
+  fits clearly better than a CC0 or PD-dedicated file, and credited with "Public Domain Mark
+  1.0" in `CREDITS.md` (orchestrator's decision, run log "Decisions made for the
+  operator"). CC BY only where nothing else fits. Read each chosen file's licence again on its
+  own page before it is copied into `showcase/audio/`, and record the words read.
+- **Rain and traffic**: copied from `../Cyberpunk_building/showcase/audio/`
+  (`rain-loopable-3.ogg`, `urban-street-rainy-afternoon_20-80s.flac`) with their credits
+  from its `CREDITS.md` (answer 3).
+- **Crowd murmur**: first choices `crowd_cafe/Cafe_ambiance.ogg` ("Cafe ambiance", Marble
+  Toast, CC0; 1,200 s, steady, indoors) and `crowd_yonghe_nm/SoundMap201308302s.mp3`
+  ("Yonghe, New Taipei City - Night Market", Wu,Tsan-Cheng, PDM; 474 s, a walking binaural
+  recording of a night market). Others on disk: Liuohe night market (PDM), "Flea market in the
+  rain" (stephan, PD; its tags mention guitar and singing), Tokyo Ueno food alley (PDM).
+- **Cooking**: first choices `cook_tainan_stirfry/Ch412.mp3` (a Tainan street stall
+  stir-frying, PDM; 60 s, last second quiet), `cook_kbbq_grill/GrillingMeat022920.wav`
+  (sizzle on a grill, PDM; 87 s, very steady; English table talk likely, so keep it low and
+  filtered), `cook_barbecue/Barbecue.ogg` ("Barbecue", aldor, PD; 57 s). Others: a wok
+  kitchen in Amsterdam (PDM, 180 s, uneven), a takoyaki stall in Osaka (PDM, quiet),
+  bacon frying (PDM, very steady, quiet).
+- **Synthwave club**: all CC0 on OpenGameArt. First choice `music_slampe/slampe.wav`
+  ("Slampe - Synthwave House", Fupi; 154 s, 114 BPM, bass-heavy; a quiet 2 s intro and a
+  fade at the end, so take a middle stretch and no loop is needed), or its loop
+  `music_swhouse_loop/synthwavehouse.wav` (50.5 s, 96 beats). Others: "Dark City"
+  (cinameng, 120 s, made to loop, tagged cyberpunk), "Space City" (MintoDog), "Electric
+  City" (Tsorthan Grove). Heard through walls: low-pass hard (the kick and bass carry),
+  a short room reverb, a slow pulse of the door's light is the scene's, not the sound's.
+- **Extras, optional**: `x_dripping_water` ("Dripping water loop", qubodup, CC0) for drips
+  near awnings; `x_transformer_buzz` (PDM) for a faint neon hum. **Rejected**:
+  `x_club_outside` (the club's own music is in it, and its copyright is not the
+  recordist's to mark), the CC BY "frying sauce" file (full of gaps).
+- Some OpenGameArt authors ask, without requiring it, for a name credit: credit every
+  author anyway. Three archive.org credits are truncated e-mail addresses as the site shows
+  them: credit them by the recording's title and its archive.org identifier, not the
+  address.
+
 ## 8. Progress
 
 - [ ] 2026-12-14 Plan written by the orchestrator (design phase); body completed before
-  the task starts. The sound search started during the design (a subagent).
+  the task starts.
+- [x] 2026-12-14 21:23 The sound search done (a subagent, about 25 minutes): every layer has
+  candidates within the rules (section 6a).
 
 Failed repairs to any behaviour: 0.
