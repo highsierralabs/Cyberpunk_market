@@ -32,6 +32,14 @@ def _rz(p, c, a):
     return (c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, p[2])
 
 
+def tilted(pts, tilt):
+    """Points turned by tilt (axis, angle in radians, pivot)."""
+    axis, ang, pivot = tilt
+    R = Matrix.Rotation(ang, 3, axis)
+    P = Vector(pivot)
+    return [tuple(R @ (Vector(p) - P) + P) for p in pts]
+
+
 class Batch:
     """Parts gathered into one mesh: boxes, prisms, quads and tubes, each with a material.
 
@@ -58,8 +66,9 @@ class Batch:
             self.fm.append(mi)
         return self
 
-    def box(self, size, center, m, rz=0.0, pivot=None):
-        """A box of size (sx, sy, sz) centred at center, turned rz about pivot (default its centre)."""
+    def box(self, size, center, m, rz=0.0, pivot=None, tilt=None):
+        """A box of size (sx, sy, sz) centred at center, turned rz about pivot (default its centre);
+        tilt (axis, angle, pivot), as `lathe`'s, then turns the result (a tilted wok's handles)."""
         sx, sy, sz = (s / 2.0 for s in size)
         cx, cy, cz = center
         v = [(cx - sx, cy - sy, cz - sz), (cx + sx, cy - sy, cz - sz), (cx + sx, cy + sy, cz - sz),
@@ -67,6 +76,8 @@ class Batch:
              (cx + sx, cy + sy, cz + sz), (cx - sx, cy + sy, cz + sz)]
         pv = pivot or center
         v = [_rz(p, pv, rz) for p in v]
+        if tilt is not None:
+            v = tilted(v, tilt)
         return self.poly(v, _BOX_FACES, m)
 
     def span(self, x0, x1, y0, y1, z0, z1, m):
@@ -114,10 +125,7 @@ class Batch:
         if close_top and profile[-1][0] > 0:
             f.append(tuple(range((n - 1) * sides, n * sides)))
         if tilt is not None:
-            axis, ang, pivot = tilt
-            R = Matrix.Rotation(ang, 3, axis)
-            P = Vector(pivot)
-            v = [tuple(R @ (Vector(p) - P) + P) for p in v]
+            v = tilted(v, tilt)
         return self.poly(v, f, m)
 
     def tube(self, p0, p1, r, m, sides=4, caps=False, extend=0.0):

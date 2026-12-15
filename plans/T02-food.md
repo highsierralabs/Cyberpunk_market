@@ -5,7 +5,7 @@ status: done
 depends_on: [T00]
 owns: [plans/T02-food.md, src/cpm/food/**, tests/food/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T02: The food stalls
@@ -116,6 +116,22 @@ name and every image is made once per build. Re-running a harness or the check o
   fog) from the `wok`, `noodle_bar` and `grill_smoke` still cameras (taken from
   `layout.STILLS`, see Surprises) and every type close.
 - [x] 2026-12-14 Acceptance run (evidence below); status done.
+- [x] 2026-12-15 Review round 1, finding 5 (the wok stood fixed to the burner through the cook's
+  toss): each wok (bowl, lip, ear handles, food, ladle) is now its own object
+  `food.<cooktop>_wok` (`cpm_prop=wok`), its origin at the grip of the ear handle on the cook's
+  left; the burner, flames, fire light and hose stay in `<cooktop>_cooktop`. The ear handles
+  turned 45 degrees from the alley's axis toward the cook and tipped with the bowl (along the
+  axis they were about 0.73 m from the cook's shoulder, out of an arm's reach). The toss:
+  `anim.smooth` keys (144 a loop, Cycles modifier) lift the grip 5 cm and pitch the far lip up
+  6 degrees about it at `toss(t, phase)` = max(0, sin(2 pi (18 t + phase))), phase =
+  crc32(cooktop name) / 2**32 (`cooktops.toss_phase`), the formula `people` uses;
+  `kit.Batch.box` gained `tilt`. Test first: `test_wok_tosses_with_the_cooks_hand` (builds food
+  and people) failed on the old code ("s01_wok_a: the wok moves 0.000 m over a loop") and
+  `test_toss_phase_pinned` failed (no `toss_phase`); after the repair 7 of 7 pass. Scratch
+  probe over the loop at the 6 woks: grip rise 4.7 to 5.0 cm, bowl centre 9.0 to 9.5 cm, 18
+  peaks, the hand's peak on the same frame each time, the hand 0.4 to 4.6 mm from the grip,
+  the wok's nearest point to the wall d 1.370 (the work box ends at 1.30). `check-task T02`
+  PASS (459 objects).
 
 Failed repairs to any behaviour: 0 (the wok flare took three passes, each a different kind
 of change, each an improvement; no repair failed and was repeated).

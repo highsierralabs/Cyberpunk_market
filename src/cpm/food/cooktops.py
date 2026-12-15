@@ -6,18 +6,35 @@ and spatulas; a two-well fryer with baskets; a kettle with lit drink dispensers 
 Each builder makes the cooktop object (tagged `cpm_cooktop=<name>`, its origin at the layout
 place on the counter top), its flames (`cpm_flame`), the props that belong to the cooktop
 (`cpm_prop`) and a flame light where there is fire (`cpm_module_light=stall`). Nothing goes
-behind the counter's back edge (d < 1.3): the cook's floor stays clear.
+behind the counter's back edge (d < 1.3): the cook's floor stays clear. A wok is a prop of its
+own (`cpm_prop=wok`) over the burner, tossed in step with its cook's hand (`toss_phase`,
+`toss`; review round 1, finding 5).
 """
 import math
+import zlib
 
-from cpm.core import layout as L, scene
+from cpm.core import anim, layout as L, scene
 
 from . import flames
-from .kit import PROP_DENSITY, Batch, light
+from .kit import PROP_DENSITY, Batch, light, tilted
 from .textures import mat
 
 COUNTER_BACK = L.STALL_DEPTH - L.COUNTER_DEPTH + 0.02
 """The counter's back edge (d), with a margin: nothing of a cooktop reaches behind it."""
+
+TOSS_CYCLES = 18
+"""Tosses of a wok a loop (16 frames each), as many as its cook's hand makes (`people`)."""
+TOSS_LIFT = 0.05
+"""Metres a wok's grip rises at the top of a toss; the cook's hand rises as much."""
+TOSS_TILT = 6.0
+"""Degrees a wok pitches its far lip up about its grip at the top of a toss."""
+TOSS_KEYS = 144
+"""Keys a loop on a wok's toss: one every 2 frames, as on the cook's arm."""
+WOK_GRIP_TURN = 45.0
+"""Degrees a wok's ear handles turn from the alley's axis toward the cook (review round 1,
+finding 5: along the axis the cook's hand could not reach them)."""
+WOK_GRIP_R = 0.39
+"""Metres from the bowl's axis to the middle of an ear handle's wooden grip."""
 
 
 class Out:
@@ -58,12 +75,42 @@ def _hose(b, t, F, x_from, x_end, d_top):
     b.path(pts, 0.012, t("hose"), sides=4)
 
 
+def toss_phase(name):
+    """A wok's toss phase in [0, 1) from its cooktop's name: crc32 of the name over 2**32.
+    `people` derives its cook's hand phase by the same formula (each module's test pins it on
+    one name), so the wok and the hand agree without either reading the other's objects."""
+    return zlib.crc32(name.encode()) / 2 ** 32
+
+
+def toss(t, phase):
+    """How far into a toss the wok is at loop phase t: 0 at rest, 1 at the top, TOSS_CYCLES a
+    loop: max(0, sin(2 pi (TOSS_CYCLES t + phase))). The cook's hand follows the same curve."""
+    return max(0.0, math.sin(2 * math.pi * (TOSS_CYCLES * t + phase)))
+
+
+def _toss_keys(o, phase, sign):
+    """The wok object's toss, keyed periodically over the loop (`core.anim.smooth`, Cycles
+    modifier): its origin, the cook's grip, rises TOSS_LIFT and the wok pitches its far lip up
+    TOSS_TILT degrees about the grip, both at `toss(t, phase)`; sign is the stall's side."""
+    step = anim.LOOP_FRAMES // TOSS_KEYS
+    z0 = o.location[2]
+    up = [(i * step, z0 + TOSS_LIFT * toss(i * step / anim.LOOP_FRAMES, phase)) for i in range(TOSS_KEYS)]
+    pitch = [(i * step, -sign * math.radians(TOSS_TILT) * toss(i * step / anim.LOOP_FRAMES, phase))
+             for i in range(TOSS_KEYS)]
+    anim.smooth(o, "location", up, index=2)
+    anim.smooth(o, "rotation_euler", pitch, index=0)
+
+
 def wok(ctx, F, c, rng, tag):
-    """A wok tilted toward the cook over a blue ring and an orange flare, a ladle in it, greens,
-    chili and meat tossing; the burner fed by a hose."""
+    """A wok tilted toward the aisle over a blue ring and an orange flare, a ladle in it, greens,
+    chili and meat; the burner fed by a hose. The wok (bowl, lip, ear handles, food, ladle) is an
+    object of its own, `<tag>_wok` (cpm_prop=wok), its origin at the grip of its ear handle on
+    the cook's left, tossed TOSS_CYCLES times a loop in step with the cook's wok hand (review
+    round 1, finding 5); the burner, flames and hose stay in place."""
     t = lambda k: mat(ctx, k)  # noqa: E731
     out = Out()
     b = Batch()
+    wb = Batch()
     x, y, z = c.x, c.y, c.z
     top = _burner(b, t, x, y, z, w=0.46, h=0.12, ring_r=0.15)
     wz = top + 0.05
@@ -71,28 +118,43 @@ def wok(ctx, F, c, rng, tag):
     # its lip and the food in it show, where its dark underside read as a slab
     tilt = ((1.0, 0.0, 0.0), math.radians(12.0) * F.sign, (x, y, wz))
     prof = [(0.05, 0.0), (0.15, 0.035), (0.23, 0.085), (0.285, 0.15), (0.3, 0.165)]
-    b.lathe(prof, (x, y, wz), t("wok_steel"), sides=12, tilt=tilt)
+    wb.lathe(prof, (x, y, wz), t("wok_steel"), sides=12, tilt=tilt)
     # T11: a bright rolled lip round the rim, so the bowl's round shape reads from the aisle
-    b.lathe([(0.28, 0.152), (0.305, 0.166), (0.312, 0.176)], (x, y, wz), t("aluminium"), sides=12, tilt=tilt)
-    for sx in (-1, 1):  # the two ear handles along x
-        b.box((0.07, 0.04, 0.03), (x + sx * 0.33, y, wz + 0.15), t("wok_steel"))
-        b.box((0.06, 0.05, 0.035), (x + sx * 0.39, y, wz + 0.15), t("wood_handle"))
+    wb.lathe([(0.28, 0.152), (0.305, 0.166), (0.312, 0.176)], (x, y, wz), t("aluminium"), sides=12, tilt=tilt)
+    # the two ear handles under the rim, tipped with the bowl, turned WOK_GRIP_TURN from the
+    # alley's axis toward the cook (the cook faces the aisle, their left is +x times the side's
+    # sign): the left one comes to the cook's left hand, and its grip is the wok's origin
+    gb = math.radians(WOK_GRIP_TURN)
+    ux, uy = F.sign * math.cos(gb), F.sign * math.sin(gb)
+    grip = None
+    for k in (1, -1):  # 1: the cook's left
+        rx, ry = k * ux, k * uy
+        a = math.atan2(ry, rx)
+        wb.box((0.07, 0.04, 0.03), (x + rx * 0.33, y + ry * 0.33, wz + 0.15), t("wok_steel"), rz=a, tilt=tilt)
+        gc = (x + rx * WOK_GRIP_R, y + ry * WOK_GRIP_R, wz + 0.15)
+        wb.box((0.06, 0.05, 0.035), gc, t("wood_handle"), rz=a, tilt=tilt)
+        if k == 1:
+            grip = tilted([gc], tilt)[0]
     # what is in it, tossed up a little
     for k in range(9):
         a = rng.random() * 2 * math.pi
         r = 0.04 + rng.random() * 0.13
         key = ("greens", "chili", "meat", "egg", "greens")[k % 5]
-        b.box((0.05, 0.05, 0.03), (x + r * math.cos(a), y + r * math.sin(a), wz + 0.06 + rng.random() * 0.06),
-              t(key), rz=rng.random() * 3)
+        wb.box((0.05, 0.05, 0.03), (x + r * math.cos(a), y + r * math.sin(a), wz + 0.06 + rng.random() * 0.06),
+               t(key), rz=rng.random() * 3)
     # the ladle, its handle rising toward the aisle
     lx = x + 0.1
-    b.lathe([(0.0, 0.0), (0.05, 0.02), (0.06, 0.035)], (lx, y, wz + 0.05), t("aluminium"), sides=6)
-    b.tube((lx, y, wz + 0.08), (lx + 0.12, F.y(1.95), wz + 0.42), 0.01, t("aluminium"))
-    b.tube((lx + 0.12, F.y(1.95), wz + 0.42), (lx + 0.15, F.y(2.0), wz + 0.5), 0.016, t("wood_handle"))
+    wb.lathe([(0.0, 0.0), (0.05, 0.02), (0.06, 0.035)], (lx, y, wz + 0.05), t("aluminium"), sides=6)
+    wb.tube((lx, y, wz + 0.08), (lx + 0.12, F.y(1.95), wz + 0.42), 0.01, t("aluminium"))
+    wb.tube((lx + 0.12, F.y(1.95), wz + 0.42), (lx + 0.15, F.y(2.0), wz + 0.5), 0.016, t("wood_handle"))
     _hose(b, t, F, x, F.x0 + 0.08 if x - F.x0 < F.x1 - x else F.x1 - 0.08, 0.9)
     o = b.obj(ctx, tag + "_cooktop", origin=c.pos)
     scene.tag(o, "cpm_cooktop", c.name)
     out.cooktop.append(o)
+    wo = wb.obj(ctx, tag + "_wok", origin=grip)
+    scene.tag(wo, "cpm_prop", "wok")
+    _toss_keys(wo, toss_phase(c.name), F.sign)
+    out.props.append(wo)
     blue = flames.flame_material(ctx, "flame_blue_%d" % (rng.randrange(3)), flames.BLUE, 2.0, rng.randrange(1000))
     orange = flames.flame_material(ctx, "flame_wok_%d" % (rng.randrange(3)), flames.ORANGE, 1.6, rng.randrange(1000))
     out.flames.append(flames.ring(ctx, tag + "_flame_ring", (x, y, top + 0.02), 0.13, 14, 0.07, 0.035, 0.02, blue, rng))

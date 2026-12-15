@@ -134,6 +134,86 @@ def test_names_collection_budgets_and_sign_slots():
                 assert n.interpolation == "Closest", "%s: %s" % (m.name, n.interpolation)
 
 
+TOSS_PHASE_S01_WOK_A = 0.19734591827727854
+"""zlib.crc32(b"s01_wok_a") / 2**32: the toss phase of cooktop s01_wok_a. tests/people pins the
+same number for the cook's hand (review round 1, finding 5): a change to either formula breaks
+a test."""
+
+
+def test_toss_phase_pinned():
+    from cpm.food import cooktops
+    assert cooktops.toss_phase("s01_wok_a") == TOSS_PHASE_S01_WOK_A, cooktops.toss_phase("s01_wok_a")
+    assert cooktops.toss_phase("n04_wok_a") == 0.2390562053769827, cooktops.toss_phase("n04_wok_a")
+
+
+def _wok_of(c):
+    """The object that holds a wok cooktop's bowl: the food mesh made of wok steel whose bounds
+    hold the cooktop's place (x, y)."""
+    out = []
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.name.startswith("food."):
+            continue
+        if not any(s.material is not None and s.material.name == "food.wok_steel" for s in o.material_slots):
+            continue
+        lo, hi = world_bounds(o)
+        if lo.x - 0.05 <= c.x <= hi.x + 0.05 and lo.y - 0.05 <= c.y <= hi.y + 0.05:
+            out.append(o)
+    assert len(out) == 1, (c.name, [o.name for o in out])
+    return out[0]
+
+
+def test_wok_tosses_with_the_cooks_hand():
+    """Review round 1, finding 5: at every wok cooktop, over one loop, the wok moves at least
+    about 3 cm, its highest frames are the cook's wok hand's highest frames (within 1 frame),
+    the hand stays on the wok's handle side, and the wok stays out of the cook's work box."""
+    import numpy as np
+    from cpm import people
+    _build()
+    ppl = people.build(S.make_ctx("people"))
+    bpy.context.view_layer.update()
+    sc = bpy.context.scene
+    woks = {k: c for k, c in L.COOKTOPS.items() if c.kind == "wok"}
+    assert len(woks) >= 5, sorted(woks)
+    objs = {k: _wok_of(c) for k, c in woks.items()}
+    local = {k: np.array([tuple(v.co) + (1.0,) for v in o.data.vertices]) for k, o in objs.items()}
+    n = anim.LOOP_FRAMES
+    wz = {k: np.empty(n) for k in woks}
+    hz = {k: np.empty(n) for k in woks}
+    gap = {k: 0.0 for k in woks}
+    inside = []
+    for i in range(n):
+        sc.frame_set(anim.FRAME_START + i)
+        for k, c in woks.items():
+            o = objs[k]
+            wv = (local[k] @ np.array(o.matrix_world).T)[:, :3]
+            lo, hi = wv.min(axis=0), wv.max(axis=0)
+            wz[k][i] = (lo[2] + hi[2]) / 2
+            p = ppl["cook_" + k]
+            h = p.objs["fore_l"].matrix_world @ Vector((0.0, 0.0, -(p.b.fore + p.b.hand * 0.5)))
+            hz[k][i] = h.z
+            gap[k] = max(gap[k], float(np.linalg.norm(wv - np.array(h), axis=1).min()))
+            b = L.STALL_SLOTS[c.stall].work
+            m = WORK_MARGIN
+            if ((wv[:, 0] > b.x0 + m) & (wv[:, 0] < b.x1 - m) & (wv[:, 1] > b.y0 + m) & (wv[:, 1] < b.y1 - m)
+                    & (wv[:, 2] > b.z0 + m) & (wv[:, 2] < b.z1 - m)).any():
+                inside.append("%s at frame %d" % (k, anim.FRAME_START + i))
+    for k in woks:
+        z, h = wz[k], hz[k]
+        rise = float(z.max() - z.min())
+        assert rise >= 0.03, "%s: the wok moves %.3f m over a loop" % (k, rise)
+        # its highest frames: each frame higher than the 7 before and after it (circular)
+        peaks = [i for i in range(n) if z[i] > z.min() + rise / 2
+                 and all(z[i] >= z[(i + d) % n] for d in range(-7, 8))]
+        assert len(peaks) == 18, "%s: %d toss peaks, not 18" % (k, len(peaks))
+        for i in peaks:
+            win = [(i + d) % n for d in range(-7, 8)]
+            j = max(win, key=lambda f: h[f])
+            off = (j - i + n // 2) % n - n // 2
+            assert abs(off) <= 1, "%s: the wok peaks at frame %d, the hand at %d" % (k, i + 1, j + 1)
+        assert gap[k] <= 0.06, "%s: the hand comes %.3f m from the wok" % (k, gap[k])
+    assert not inside, "the wok in the work box: " + "; ".join(inside[:6])
+
+
 def test_every_kind_and_tags():
     _build()
     tops = _by("cpm_cooktop")
