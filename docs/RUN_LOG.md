@@ -112,6 +112,8 @@ idle in the waits below.
 - 21:19, design 1 approved. 21 active minutes (the approval wait below taken out); 7-day 30% at 20:51, next reading at T00
 - 21:22, T00 started (an Opus 5.5 executor); 21:23, the sound search reported (every layer has candidates, section 6a of T10)
 - 21:55, T00 reported done; the orchestrator ran the plan check, the core tests (66 pass), the gate with `--allow-missing` (PASS in 11.1 s, the nine modules listed as missing), `check-task T00` (PASS 14.0 s) and looked at the layout diagram and the massing view; committed 89468f2. The evidence contract written (13 obligations, all not run)
+- 22:01, wave 1 started: nine Opus 5.5 executors in parallel (T01 to T08, and T10's M1, the sound bed), each in its own folder, briefed to report by three hours of work
+- 22:36, T02 done; the orchestrator ran `check-task T02` (PASS 27.1 s, 443 objects, `food-stalls` 24 stalls, 26 cooktops, 39 flames), looked at its four close views, committed 5f6e816; two T00 fixes committed (eeb1312)
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
@@ -164,6 +166,7 @@ fault of the change. Added when they happen.
 | Id | When | What happened | What it cost | How it stands |
 |---|---|---|---|---|
 | I-01 | 2026-12-14 21:11 | The design-approval question told the operator the one-screen summary was "in my last message"; the orchestrator had not sent one (SKILL.md section 5, step 3). The operator approved with the files on disk and the question's own outline | The operator approved without the summary on screen, and without the "What is agreed" list shown word for word | Closed: the summary, with A1 to A9, was given at 21:19 right after the answer, saying the approval stands unless the operator says otherwise |
+| I-02 | 2026-12-14 22:24 | `rebuild-from-source` (T00's check) failed every executor's per-task check on a material named "socket" in T05's code: its network pattern took any quoted module name. Reported by T02, which then proved its module in a scratch copy | T02's time on the scratch copy; siblings' check-task runs red until 22:35 | Closed: the pattern fixed under T00 with a test that failed once and then passed (eeb1312) |
 
 ## Resumptions
 

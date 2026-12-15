@@ -29,6 +29,14 @@ before the review round, alone, about an hour: a floor of 45 minutes of work, a 
 
 (Kept from the first picture; each item with the still or the frame that shows it.)
 
+- P1 (T02 report, 22:24) The fryer is the dimmest food stall; the noodle stockpot the least
+  striking from far away. `.tmp/T02/m4/s1.png`.
+- P2 (orchestrator, 22:36, `.tmp/T02/m4/s1.png` bottom left) A counter front's pixel pattern
+  (the drinks stall) still reads as noise at a close still's distance; the wok's flame tongues
+  read spiky and regular, like a crown, rather than licking.
+- P3 (orchestrator, 22:36) The stalls alone read dark under `--atmos`; judge again with the
+  buildings, signs and people in (the whole scene) before changing any light.
+
 ## 8. Progress
 
 - [ ] 2026-12-14 Plan written by the orchestrator (design phase).
