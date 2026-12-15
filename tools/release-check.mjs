@@ -219,6 +219,27 @@ function lumaStats(a) {
   return { mean: sum / n, p99: sorted[Math.min(n - 1, Math.floor(0.99 * n))] };
 }
 
+// A still's header (everything before the first start-of-scan marker) holds no render
+// stamp and no file path: Blender's default metadata writes the .blend's own path, the date
+// and the render time into a JPEG's comment segments (the stranger's pass, 2026-12-15;
+// added by the orchestrator under T09). Cycles' own statistics (Blender:cycles.*: samples
+// and timings) are left alone. Says what kind of string, never the string.
+const STAMP_PATTERNS = [
+  [/Blender:(File|Date|Time|Hostname|Note|Scene|Camera|Lens|Frame|Marker|Memory)|RenderTime/, 'Blender stamp metadata'],
+  [/[A-Za-z]:[\\/][^\0]{2}/, 'a drive path'],
+  [/\/(Users|home)\//, 'a home-folder path'],
+];
+
+function stampIn(buf) {
+  let end = buf.length;
+  for (let i = 2; i + 1 < buf.length; i++) {
+    if (buf[i] === 0xff && buf[i + 1] === 0xda) { end = i; break; }
+  }
+  const head = buf.subarray(0, end).toString('latin1');
+  for (const [re, what] of STAMP_PATTERNS) if (re.test(head)) return what;
+  return '';
+}
+
 function releaseStills(fileRes) {
   const sdir = join(dir, 'stills');
   const issues = [];
@@ -248,6 +269,8 @@ function releaseStills(fileRes) {
     if (!sz) { issues.push(`${f} is not a readable JPEG`); continue; }
     if (sz.width !== STILL_W || sz.height !== STILL_H) issues.push(`${f} is ${sz.width}x${sz.height}, not ${STILL_W}x${STILL_H}`);
     if (mb > STILL_MAX_MB) issues.push(`${f} is ${mb.toFixed(1)} MB (at most ${STILL_MAX_MB})`);
+    const stamp = stampIn(buf);
+    if (stamp) issues.push(`${f} carries ${stamp} in its header`);
     const t = thumbnail(p);
     if (!t) { issues.push(`${f} could not be decoded by ffmpeg`); continue; }
     const st = lumaStats(t);
