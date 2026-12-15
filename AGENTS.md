@@ -333,6 +333,13 @@ the orchestrator.
   cook's hand holds the left grip. Both modules take the phase from the cooktop's name with
   `toss_phase(name) = zlib.crc32(name) / 2**32`, pinned by a test in each, so neither reads the
   other's objects.
+- v1.0.1 (2026-12-15, after the operator listened): a layer levelled by LUFS can be heard as
+  nothing. The club, all below 250 Hz, sat 4 LU over the rain at its door and no beat was heard.
+  The club now plays its recording's kick-forward opening under the club-end shots (it wraps
+  every 158 beats at film 49.0 s), with harmonics from a soft clip and a 300 Hz wall, and the
+  rain and murmur dip under it (`under-club`). `release-sound`'s `club-beat` reads the beat as
+  heard; measure any change to the club, rain or murmur with it. The film re-assembles from
+  `renders/film` in about 35 s, so a sound change needs no render.
 - After T11 (2026-12-15) the hero stands at the mouth at eye level, 17 mm, and two of its
   margins are thin: `dark-with-accents` median 0.110 against 0.12 (a 24 mm framing measured
   0.123), and the rain seen from the hero 0.0033 against 0.0028. Measure any change to lights,

@@ -1,0 +1,110 @@
+{
+  "schema": "gcg-receipt/1",
+  "runner": "gcg-evidence 0.4.0",
+  "id": "20261215T224101868Z-release-check-0a6c7e",
+  "kind": "check",
+  "check": "release-check",
+  "adapter": "result",
+  "definition_digest": "7da20782d5ec850595c5acd7f197bc2d66cbbc77066c62b742ffe30eccb8956f",
+  "policy_digest": "d34eca9902d25641c0ab609f9fc4fdf3288a604cd2899e6bd135a59a2343af1c",
+  "contract_digest": "7cf10bbc15e4956cba572f99e3ba03b672d01a3513c3bc70a6ca8b99f6e68060",
+  "command": [
+    "node",
+    "tools/release-check.mjs",
+    "docs/release"
+  ],
+  "cwd": ".",
+  "termination": {
+    "exit": 0,
+    "signal": null,
+    "timed_out": false,
+    "spawn_error": null
+  },
+  "cases": [
+    {
+      "id": "release-file",
+      "outcome": "pass",
+      "qualifications": [],
+      "attempts": []
+    },
+    {
+      "id": "release-stills",
+      "outcome": "pass",
+      "qualifications": [],
+      "attempts": []
+    }
+  ],
+  "started": "2026-12-15T22:41:01.868Z",
+  "finished": "2026-12-15T22:41:31.610Z",
+  "duration_ms": 29742,
+  "subject": "artifact",
+  "artifact": {
+    "path": "docs/release/cyberpunk_market.blend",
+    "before": {
+      "sha256": "6413e9f60e733e1acc166058f32dfd45997a1589db1338b6cf51769f2def6ce8",
+      "bytes": 14169762
+    },
+    "after": {
+      "sha256": "6413e9f60e733e1acc166058f32dfd45997a1589db1338b6cf51769f2def6ce8",
+      "bytes": 14169762
+    }
+  },
+  "inputs": {
+    "release": {
+      "before": {
+        "digest": "dee170918f1ea3d817c2a5eb538cdb9719d3df9251ec5a342c352d82ee33a8d2",
+        "files": 56
+      },
+      "after": {
+        "digest": "dee170918f1ea3d817c2a5eb538cdb9719d3df9251ec5a342c352d82ee33a8d2",
+        "files": 56
+      }
+    }
+  },
+  "inputs_stable": true,
+  "environment": {
+    "requested": {
+      "device": "CUDA"
+    },
+    "observed": {
+      "blender": "5.2.2",
+      "device": "CUDA",
+      "platform": "win32",
+      "node": "v24.14.1",
+      "mode": "release"
+    },
+    "runner": {
+      "platform": "win32",
+      "arch": "x64",
+      "node": "v24.14.1"
+    }
+  },
+  "git": {
+    "commit": "739b378986a33334bc1051e5822169fe9eced7a4",
+    "dirty": true
+  },
+  "outcome": "pass",
+  "reasons": [
+    "all 2 required cases passed"
+  ],
+  "qualifications": [],
+  "output": {
+    "stdout.log": {
+      "sha256": "265263abfc118ab5f41c869d8fb3be4bdb3bd7ef7ef91a26faa533ba7622b2c1",
+      "bytes": 1304
+    },
+    "stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "result.json": {
+      "sha256": "cce88d39aa6c06dde55a76beaa25758a10802e94b11db036ba806a20645686bb",
+      "bytes": 285
+    },
+    "inputs.json": {
+      "sha256": "3c1335e1e95d605c1cad68565d5c385a00c9a0f5c166102c959db65b3124ff9a",
+      "bytes": 11522
+    }
+  },
+  "scrubbed": 0
+}

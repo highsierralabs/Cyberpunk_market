@@ -327,3 +327,33 @@ failing its check (T00, T09, T10 Planted faults tables).
 - Going public: the repository is private; nothing was published.
 - A row for the workspace `CLAUDE.md`, proposed in the closing report.
 - The three matters of taste above, and a listen to the film's sound.
+
+## After the release: v1.0.1
+
+The run closed at the v1.0.0 tag (13:49) and push (13:51). What followed was at the operator's
+request, after the standing request to commit had ended (`docs/GOVERNANCE.md`).
+
+- After 13:51, the operator listened to the film: "The film sound is generally okay, but I
+  don't hear the thump, thump, thump from the Synthwave Club. It's drowned out by the rain."
+- 14:13 to 14:23, measured (scripts in the ignored `.tmp/club/`): the club layer sat 4 LU over
+  the rain at its door but all below 250 Hz, a drone from the song's dense middle; the beat
+  carried 7 to 10% of the mix's swings there. Variants mixed in a scratch copy of HEAD made with
+  `git archive` (the tree untouched). 14:23:24, two clips of film 0:42-1:10 sent (the release
+  and the re-timed, re-voiced club); answered before 14:29:46: "Better, but louder still".
+  14:31:05, a third clip (the rain and murmur dipped under the club); answered before 14:35:01:
+  "Apply it as v1.0.1 (Recommended)". Both waits were the operator listening; nothing else ran.
+- 14:35:07 to 14:35:50, the approved mix applied to `showcase/mix.mjs`, mixed and the film
+  re-assembled from `renders/film` (no render), its sound MD5-identical to the approved clip's
+  source; `release-sound` has a part `club-beat` that fails on v1.0.0 and passes on v1.0.1
+  (plans/T10-film.md, Progress and Decision log; architecture.md D-13, not a DC: R9 is unchanged).
+- 14:38:32 to 14:41:52, through the runner: the gate 19 of 19 in 148.7 s
+  (20261215T223832635Z-gate-20860c), the release check 2 of 2
+  (20261215T224101868Z-release-check-0a6c7e), the film check 3 of 3
+  (20261215T224132130Z-film-check-173d0e). 14:42, `assess --boundary release` once:
+  20261215T224203528Z-release-5b3bda, ready, no blocker; the receipts and the assessment kept in
+  `docs/verification/cyberpunk-market-v1.0.1/`. Observe mode: it authorized nothing.
+- Not verified: the whole v1.0.1 film by ear (only the 28 s clip was heard); the club's join at
+  0:49 by measurement. The club is now 9.9 dB louder at its end on average (16.4 in v1.0.0),
+  since the layer is louder everywhere.
+- Incident: none. A heredoc again halved a backslash in a scripted edit; the edit's own check
+  refused it before anything was written, and it was redone with a script file.
