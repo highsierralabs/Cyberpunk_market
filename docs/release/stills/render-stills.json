@@ -1,0 +1,76 @@
+{
+ "blend": "cyberpunk_market.blend",
+ "device": "CUDA",
+ "fallback": false,
+ "res": [
+  3840,
+  2160
+ ],
+ "samples": 128,
+ "denoise": true,
+ "frame": 1,
+ "format": "jpg",
+ "stills": [
+  {
+   "name": "mouth",
+   "seconds": 163.7,
+   "file": "mouth.jpg",
+   "bytes": 1617009
+  },
+  {
+   "name": "wok",
+   "seconds": 145.42,
+   "file": "wok.jpg",
+   "bytes": 1190627
+  },
+  {
+   "name": "noodle_bar",
+   "seconds": 163.35,
+   "file": "noodle_bar.jpg",
+   "bytes": 1573173
+  },
+  {
+   "name": "grill_smoke",
+   "seconds": 182.02,
+   "file": "grill_smoke.jpg",
+   "bytes": 1518060
+  },
+  {
+   "name": "holograms",
+   "seconds": 161.7,
+   "file": "holograms.jpg",
+   "bytes": 1683657
+  },
+  {
+   "name": "parts_bins",
+   "seconds": 156.5,
+   "file": "parts_bins.jpg",
+   "bytes": 1902878
+  },
+  {
+   "name": "screens",
+   "seconds": 133.06,
+   "file": "screens.jpg",
+   "bytes": 1171777
+  },
+  {
+   "name": "groups",
+   "seconds": 163.68,
+   "file": "groups.jpg",
+   "bytes": 1496115
+  },
+  {
+   "name": "club",
+   "seconds": 144.93,
+   "file": "club.jpg",
+   "bytes": 1236984
+  },
+  {
+   "name": "hero",
+   "seconds": 169.13,
+   "file": "hero.jpg",
+   "bytes": 1835250
+  }
+ ],
+ "seconds": 1583.5
+}
