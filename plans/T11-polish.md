@@ -25,6 +25,33 @@ sees, the executors' Surprises, the stranger's pass). Runs after the stranger's 
 before the review round, alone, about an hour: a floor of 45 minutes of work, a deadline of
 90 (the skill's `references/plans.md`, "Polish").
 
+## 2a. How
+
+- **What it may change.** It owns no path but this plan. In any module (`src/cpm/<module>/`,
+  `src/cpm/shots/`, `showcase/moves.py`) it may change numbers, colours, lighting,
+  placement, density, motion, framing and wording, and how a thing is drawn where an item
+  needs it. It changes no commitment (`architecture.md` §1), no contract (`src/cpm/core/**`,
+  the layout included), no check's threshold, and no test's expectation except where the
+  look was changed on purpose (then the owning module's test is brought up to date, in the
+  same change, and the Progress line says so). An item that needs more comes back to the
+  orchestrator.
+- **From the product as a person meets it.** Build (`node scripts/build.mjs`), render the
+  stills from the built file (`node tools/render-stills.mjs --res 1920x1080 --samples 64`
+  for looking; 4K crops for the pixel look of a close still), and frames of the preview film
+  where an item is about motion. Keep stills before and after each change in `.tmp/T11/`.
+- **Order.** The weakest state first: the hero, where the film lands and holds for 10 s.
+  Then what a viewer meets first: the film's opening shots (`mouth`, `wok`, `noodle_bar`).
+  Then the rest of the list in the order a viewer would notice.
+- **Each change a line in Progress**: what, where (file), why, and the still that shows it.
+- **Time.** About an hour: a floor of 45 minutes of work by the clock and a deadline of 90.
+  Read the clock when you start and before you report; do not report before the floor while
+  an item that is yours to do is undone.
+- **What "left" means.** An item stays left only for one of three reasons, written beside it:
+  it would change a commitment, a contract or a check's threshold; two tries at it failed;
+  or it is a matter of taste for the operator (the closeout puts it to them with the still).
+- **After it.** `node scripts/gate.mjs` passes; `node scripts/check-task.mjs <id>` for each
+  module touched; the ten stills rendered again at 1920x1080 and looked at.
+
 ## 3. The list
 
 (Kept from the first picture; each item with the still or the frame that shows it.)
