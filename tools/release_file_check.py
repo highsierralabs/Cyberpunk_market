@@ -8,8 +8,8 @@ issues (an image not packed or without pixels, an image node without an image, a
 library, an external file path, a text registered to run on load, a driver that needs Python, a
 script Blender blocked on load, a module collection hidden from render), the still cameras
 found (tagged cpm_shot) against the stills' list (`cpm.shots.poses.STILL_ORDER`), and each still
-camera rendered small at the file's frame: its mean and 99th-percentile luminance. The verdict
-is the Node side's.
+camera rendered small at the file's frame: its mean and 99th-percentile luminance and the PNG's
+path (release-stills compares each still with these renders). The verdict is the Node side's.
 """
 import json
 import os
@@ -152,7 +152,8 @@ def main():
         bpy.ops.render.render(write_still=True)
         a = read_png(path)
         lum = a @ lum_w
-        res["renders"][name] = {"mean": round(float(lum.mean()), 4), "p99": round(float(np.percentile(lum, 99)), 4)}
+        res["renders"][name] = {"mean": round(float(lum.mean()), 4), "p99": round(float(np.percentile(lum, 99)), 4),
+                                "png": path}
         print("[release] rendered %s small: mean %.4f" % (name, res["renders"][name]["mean"]))
     res["seconds"] = round(time.time() - t0, 1)
     with open(opt["result"], "w", newline="\n") as f:

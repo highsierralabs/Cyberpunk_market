@@ -35,6 +35,13 @@ const NOT_BLACK_P99 = 0.05;
 const DIFFERENT_MEAN = 0.01;
 const THUMB_W = 160;
 const THUMB_H = 90;
+// Each still against release-file's small renders of the file's cameras (planted-fault gaps,
+// 2026-12-15, plans/T09-shots.md D9): its thumbnail is nearer its own camera's render than
+// any other camera's, and its mean luma within STILL_LUMA_TOL of that render's. At 8f130ba the
+// stills' own-camera difference was 0.022 to 0.046 against 0.086 or more to any other, luma
+// within 5.1%; with the compositor off in the file (F01) the luma was 9.8 to 31% off, and a
+// still replaced by a near framing of another (F10) was nearer that other camera.
+const STILL_LUMA_TOL = 0.08;
 
 const resultFile = process.env.GCG_RESULT || null;
 for (const k of ['GCG_RUN_ID', 'GCG_RESULT']) delete process.env[k];
@@ -278,22 +285,62 @@ function releaseStills(fileRes) {
     thumbs[n] = t;
   }
   const keys = Object.keys(thumbs);
+  const madOf = (a, b) => {
+    let d = 0;
+    for (let k = 0; k < a.length; k++) d += Math.abs(a[k] - b[k]);
+    return d / a.length;
+  };
   let least = Infinity;
   let leastPair = '';
   for (let i = 0; i < keys.length; i++) {
     for (let j = i + 1; j < keys.length; j++) {
-      const a = thumbs[keys[i]];
-      const b = thumbs[keys[j]];
-      let d = 0;
-      for (let k = 0; k < a.length; k++) d += Math.abs(a[k] - b[k]);
-      d /= a.length;
+      const d = madOf(thumbs[keys[i]], thumbs[keys[j]]);
       if (d < least) { least = d; leastPair = `${keys[i]}/${keys[j]}`; }
       if (d < DIFFERENT_MEAN) issues.push(`${keys[i]} and ${keys[j]} are the same picture (mean difference ${d.toFixed(4)})`);
     }
   }
+  // Each still is its own camera's picture: nearest that camera's small render, luma alike.
+  const match = [];
+  const renders = {};
+  if (!fileRes) issues.push('the stills were not compared with the file\'s renders: release-file did not run');
+  else {
+    for (const [c, v] of Object.entries(fileRes.renders)) {
+      const t = v.png && existsSync(v.png) ? thumbnail(v.png) : null;
+      if (t) renders[c] = t;
+      else issues.push(`camera ${c}'s small render could not be read`);
+    }
+  }
+  for (const n of keys) {
+    if (!renders[n]) continue;
+    const own = madOf(thumbs[n], renders[n]);
+    let near = { c: '', d: Infinity };
+    for (const [c, t] of Object.entries(renders)) {
+      if (c === n) continue;
+      const d = madOf(thumbs[n], t);
+      if (d < near.d) near = { c, d };
+    }
+    const ls = lumaStats(thumbs[n]).mean;
+    const lr = lumaStats(renders[n]).mean;
+    const off = lr > 0 ? Math.abs(ls / lr - 1) : Infinity;
+    match.push({ n, own, near, off });
+    if (near.c && near.d <= own) {
+      issues.push(`${n}.jpg is nearer camera ${near.c}'s render (${near.d.toFixed(3)}) than its own camera's (${own.toFixed(3)})`);
+    }
+    if (!(off <= STILL_LUMA_TOL)) {
+      issues.push(`${n}.jpg's mean luma ${ls.toFixed(3)} is ${(off * 100).toFixed(1)}% off its camera's render (${lr.toFixed(3)}; at most ${STILL_LUMA_TOL * 100}%)`);
+    }
+  }
+  if (match.length) {
+    console.log(`[release-check]      stills against the file's renders: ${match.map((m) => `${m.n} own ${m.own.toFixed(3)}, `
+      + `nearest other ${m.near.c} ${m.near.d.toFixed(3)}, luma ${(m.off * 100).toFixed(1)}% off`).join('; ')}`);
+  }
+  const worstOff = match.reduce((m, x) => Math.max(m, x.off), 0);
+  const tightest = match.reduce((m, x) => Math.min(m, x.near.d / x.own), Infinity);
   report('release-stills', issues,
     `${files.length} stills, each ${STILL_W}x${STILL_H}, largest ${maxMb.toFixed(1)} MB, hero present, one per camera, none black; ` +
-    `least different pair ${leastPair} (mean difference ${Number.isFinite(least) ? least.toFixed(3) : 'n/a'})`);
+    `least different pair ${leastPair} (mean difference ${Number.isFinite(least) ? least.toFixed(3) : 'n/a'}); ` +
+    `each still nearest its own camera's render (the nearest other at least ${Number.isFinite(tightest) ? tightest.toFixed(2) : 'n/a'}x as far), ` +
+    `luma at most ${(worstOff * 100).toFixed(1)}% off it (at most ${STILL_LUMA_TOL * 100}%)`);
 }
 
 // ---------------------------------------------------------------- run

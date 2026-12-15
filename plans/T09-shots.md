@@ -113,6 +113,24 @@ the wrong size, two identical stills, an unpacked image, a missing camera).
 
 Human checks: ten distinct pictures, each worth a still.
 
+### Planted faults (2026-12-15, the gaps pass)
+
+From the fault pass on 8f130ba (its copies `rel_base`, `rel01`, `rel10`). "Now" was run with
+this plan's `tools/release-check.mjs` and `tools/release_file_check.py` as changed, on copies
+of the stills with their header metadata segments removed (the decoded pixels identical:
+the same MD5): those stills were rendered before T00's stamp fix, and the `release-stills`
+stamp part, which fails on every one of them, would hide the new messages. On the stills as
+they are, the new part's figures are the same and the case fails on the stamp alone.
+
+| Fault | Requirement and its path | The fault | Case expected to catch it | Before | Now | Still unshown |
+|---|---|---|---|---|---|---|
+| F01 | R1, the file as opened | The released `.blend` saved with `scene.render.use_compositing = False` (compressed, file browsers reset, as `release_save.py` does) | release-file, release-stills | Nothing failed: both PASS | release-stills FAIL: "club.jpg's mean luma 0.180 is 8.9% off its camera's render (0.197; at most 8%); grill_smoke.jpg's mean luma 0.115 is 20.8% off its camera's render (0.146; at most 8%); ..." (all ten stills, 8.9 to 23.7% off) | A change of the grade that moves the mean luma less than 8% (a hue shift, the bloom alone); that a still is the file's render at 4K and 128 samples (the renders compared are 320x180 at 8); club is only 0.9 points over the limit |
+| F10 | R7, stills | `stills/noodle_bar.jpg` replaced by `wok.jpg` cropped to 94% and scaled back to 3840x2160 | release-stills | Nothing failed: PASS, least different pair noodle_bar/wok 0.050 against 0.01 | release-stills FAIL: "noodle_bar.jpg is nearer camera wok's render (0.053) than its own camera's (0.134); noodle_bar.jpg's mean luma 0.109 is 32.4% off its camera's render (0.162; at most 8%)" | Two cameras of the file that frame the same thing (each still then matches its own render); distinctness in the user's sense (the inspection) |
+
+On the unchanged copy (`rel_base`, header segments removed) release-file and release-stills
+PASS: own-camera differences 0.020 to 0.040, the nearest other camera at least 3.31x as far
+(parts_bins: 0.040 against groups 0.133), luma at most 4.7% off (club).
+
 ## 7. Idempotence and recovery
 
 Renders write only `renders/` and the release directory given; re-running replaces them.
@@ -192,6 +210,8 @@ Renders write only `renders/` and the release directory given; re-running replac
 
 - [x] 2026-12-15 03:02 (orchestrator, from the stranger's pass) `release-stills` now reads each still's header (the bytes before the first start-of-scan marker) for Blender's stamp keys, a drive path or a home-folder path, and names the kind, never the text. It fails on the ten stills of 00:28 (each carries the stamp) and passes on two stills rendered at 480x270 from a build with T00's fix (`.tmp/orch/meta/`). The release build in T12 renders the stills again.
 
+- [x] 2026-12-15 04:00 (the gaps pass, for the orchestrator) `release-stills` compares each still with release-file's small renders (D9; `release_file_check.py` now writes each render's PNG path). Failed on F01 (all ten stills 8.9 to 23.7% off in luma) and on F10 (noodle_bar nearer wok's render, 32.4% off), passed on the unchanged `rel_base` (Planted faults, section 6). Run in scratch copies of 8f130ba only; the release check was not run on the tree's `renders/release/`.
+
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries
@@ -254,6 +274,14 @@ Failed repairs to any behaviour: 0.
   account name and the home-folder path, after decompressing it** (S1): the build clears the
   file browser's folder, but a compressed file hides anything else from the `pre-push` hook.
   Reported by kind and byte offset only.
+- D9 (2026-12-15, the gaps pass; the orchestrator chose the part) **Each still is compared
+  with release-file's small render of every camera of the file.** `release_file_check.py`
+  writes each render's PNG path into its result; `release-stills` reads each at 160x90 like
+  the stills and fails a still that is not nearer its own camera's render than any other's, or
+  whose mean luma is more than 8% (`STILL_LUMA_TOL`) off its own render's. At 8f130ba: own
+  0.020 to 0.040, the nearest other 0.081 or more, luma within 4.7%; F01 8.9 to 23.7% off, F10
+  nearer wok (0.053) than its own (0.134). The 8% was the brief's figure; the base's worst is
+  4.7% and F01's least 8.9%, so the limit sits closer to the fault than to the base.
 
 ## 11. Contract change requests
 
