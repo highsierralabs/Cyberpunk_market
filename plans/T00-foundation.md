@@ -23,7 +23,7 @@ alley's stage and the gate runs green with every scene module listed as missing.
 
 ## 2. Context and orientation
 
-- The operator allowed copying the neighbour `C:\highsierralabs\Cyberpunk_building`'s
+- The operator allowed copying the neighbour `../Cyberpunk_building`'s
   scene kit (`src/cpb/core/`) and tooling (`scripts/`, `src/build.py`, `src/harness.py`,
   `tests/run_tests.py`, `tests/core/`, `tests/checks/`) and adapting them (opening answer 3;
   run log). It is MIT and the operator's. Copy, then adapt; do not import from it at run time.

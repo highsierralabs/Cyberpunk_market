@@ -22,7 +22,7 @@ every known limit and the build cost; the third-party notices are the sound cred
 ## 2. Context and orientation
 
 The release checks (`architecture.md` §6) run on `docs/release/`. The README follows the
-operator's model (`C:\highsierralabs\Platonic_solids_viewer\README.md` and its
+operator's model (`../Platonic_solids_viewer/README.md` and its
 `docs/BUILD.md`) through the skill's `assets/readme-template.md` and
 `assets/build-doc-template.md`. No licence file: none has been chosen.
 
