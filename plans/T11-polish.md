@@ -1,7 +1,7 @@
 ---
 id: T11-polish
 title: Polish
-status: draft
+status: ready
 depends_on: [T09, T10]
 owns: [plans/T11-polish.md]
 reads: [architecture.md, AGENTS.md, src/**, showcase/**, tools/**]
@@ -109,6 +109,36 @@ before the review round, alone, about an hour: a floor of 45 minutes of work, a 
   - The market sign's "W" in NIGHTWIRE dims for single frames during the hold and the fade
     (1771, 1933): its designed flicker, on the film's last image. Keep the flicker elsewhere;
     the market sign's own letters may hold steady.
+
+- P10 (the stranger's pass, 02:58; stills from T09's release build in `renders/release/stills/`,
+  crops WxH+X+Y at 3840x2160; film times on the preview film):
+  - hero, the weakest still: it should show the whole market, but the NIGHTWIRE gantry and
+    the bowl hologram cover the alley. The stalls show only as striped tarps, the people as
+    specks (1280x720+1280+1000), and the club end is hidden behind a stack of signs.
+    The "BAO" blade sign reads "BFC": a balcony on the right building covers half of the A
+    and the O (500x700+2250+780). This stays on screen for the whole closing hold.
+  - mouth, the weakest moment of the film: the first 1.5 s are mostly dark, a near-black car
+    crosses at 0.5-1.4 s, and a white "HOTPOT GO" van about 3 m from the camera fills the
+    frame at 5.25-5.9 s (as P9).
+  - The rain reads heavy, not light, in hero and holograms (long dense streaks against the
+    dark facades); in screens only two streaks show, both right at the camera. Drops near the
+    camera render as solid white blades: noodle_bar 600x500+3240+1600 and its top edge near
+    x 3290; grill_smoke near (1585, 1150). (As P5 and P8; R5 promises a light rain in every shot.)
+  - wok: the woks do not read as woks, each a dark slab with opaque orange cones through it
+    (1100x700+1000+850). A striped beanie swallows a patron's head down to the neck
+    (900x900+2500+450).
+  - grill_smoke: the blue sign above "YAKI 3" sits behind its own awning, with only the tops of
+    the letters showing (1200x800+1000+500), as P8.
+  - parts_bins: white RAM sticks or IC tubes burst out of a bin like an explosion
+    (1000x600+1200+300), as P8.
+  - club: the bouncer is nearly lost against the dark wall (1100x900+600+1150). Most of the
+    queue faces the shutter, not the door (1400x900+2440+1200). The doorway shows a flat
+    skyline picture (no interiors is a non-goal; make it read as light and haze beyond the
+    door rather than a picture, if cheap).
+  - The final hold shows "NIGHT IRE" when the W flickers off (about 67.5 s and 80.5 s), as P9.
+  - Laundry, promised on the facades in architecture.md section 1, was not found by the
+    stranger in the file or the stills (`src/cpm/buildings/clutter.py` builds it): make sure
+    some shows in at least one still.
 
 ## 8. Progress
 
