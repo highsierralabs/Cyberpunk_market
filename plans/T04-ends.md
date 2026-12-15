@@ -1,7 +1,7 @@
 ---
 id: T04-ends
 title: The two ends - the street with traffic, and the nightclub
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T04-ends.md, src/cpm/ends/**, tests/ends/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -37,8 +37,18 @@ says which module fills `MARKET_SIGN`.
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit. Provides objects in `CPM_ends`: vehicles tagged
-`cpm_vehicle` (moving), the club entrance and sign tagged `cpm_club`; read by `alley-frame`.
+Consumes `core.layout`: `STREET_END` (road and sidewalk boxes, the lanes with their
+directions, the far buildings' face at `x = -16`), `CLUB_END` (front plane, entrance, door
+light, rope line, queue line), `SIGN_SLOTS["market_sign"]` and `SIGN_SLOTS["club_sign"]`
+(this module fills both; the other sign slots are T06's), `BUILDING_MASSES` (where the alley's
+buildings meet the ends). Keep the club's queue line and the bouncer's anchor clear (T07). The
+kit.
+
+Provides objects in `CPM_ends`: the road `cpm_road`; vehicles `cpm_vehicle=<lane>`, moving
+over the loop (at least 2 move within one second); the club's facade, entrance and sign
+`cpm_club=front|entrance|sign` (the sign emissive); the two signs also `cpm_neon` and
+`cpm_slot=market_sign|club_sign`; props `cpm_prop=<kind>`; lights
+`cpm_module_light=vehicle|door|window`. Read by `alley-frame` and `neon-holo`.
 
 ## 5. Plan of work
 

@@ -1,7 +1,7 @@
 ---
 id: T02-food
 title: The food stalls
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T02-food.md, src/cpm/food/**, tests/food/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -35,9 +35,20 @@ clutter between stalls (T05).
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit. Provides objects in `CPM_food`: stalls tagged
-`cpm_stall=food` with their sub-kind, cooktops tagged `cpm_cooktop`, flames `cpm_flame`,
-stools `cpm_seat`, the stall lights `cpm_module_light`; read by `food-stalls`.
+Consumes `core.layout`: `stalls_of("food")` (24 stalls, 7 of them bars; sub-kinds `wok`,
+`noodles`, `grill`, `steamer`, `griddle`, `fryer`, `drinks`), each `Stall`'s boxes (`back`,
+`work`, `counter`, `awning`, `awning_edge`), `COOKTOPS` and `cooktops_of(stall)` (26: a
+cooktop's `kind` and its place on the counter's middle line, within 0.3 m), `SEATS` and
+`seats_of(stall)` (28 stools on the bars' aisle side), `SIGN_SLOTS` (keep the stalls' own
+menu boards out of them). Keep each stall's `work` box clear for the cook (T07 stands one at
+every cooktop's anchor). The kit (`materials`, `pixel`, `font`, `anim`).
+
+Provides objects in `CPM_food`: each stall's bodies (frame, counter, awning) tagged
+`cpm_stall=<slot name>` inside the slot's footprint; every cooktop tagged
+`cpm_cooktop=<COOKTOPS name>` at its place; flames and coals `cpm_flame`; every stool
+`cpm_seat=<SEATS name>`; utensils, bottles, gas bottles, menus `cpm_prop=<kind>`; lights
+`cpm_module_light=stall`. Read by `food-stalls` (with T07's cooks and T08's steam) and
+`people-placed` (stools under seated patrons).
 
 ## 5. Plan of work
 

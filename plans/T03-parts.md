@@ -1,7 +1,7 @@
 ---
 id: T03-parts
 title: The electronics parts merchants
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T03-parts.md, src/cpm/parts/**, tests/parts/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -33,10 +33,17 @@ Owned: `src/cpm/parts/**`, `tests/parts/**`. Not: people, signs, alley clutter.
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit (`materials.screen` for the monitors). Provides objects in
-`CPM_parts`: stalls tagged `cpm_stall=parts` with their sub-kind, bins and trays
-`cpm_bin`, part props or their instancers `cpm_part`, screens `cpm_screen`; read by
-`parts-stalls`.
+Consumes `core.layout`: `stalls_of("parts")` (17 stalls; sub-kinds `chips`, `boards`,
+`cables`, `screens`, `repair`, `drives`), each `Stall`'s boxes (`back`, `work`, `counter`,
+`awning`, `awning_edge`); keep each stall's `work` box clear for the merchant (T07). The kit
+(`materials.screen` for the monitors).
+
+Provides objects in `CPM_parts`: each stall's bodies tagged `cpm_stall=<slot name>`; at least
+2 bins or trays a stall tagged `cpm_bin=<slot name>`, each holding at least 6 parts; parts as
+objects tagged `cpm_part=<kind>` (counted by origin) or as instancers tagged `cpm_part=<kind>`
+and `cpm_instancer` (counted by instance; exempt from face budgets). Parts joined into one mesh
+are not counted. Screens `cpm_screen`; lamps `cpm_module_light=stall`; shelves, crates, spools
+`cpm_prop=<kind>`. Read by `parts-stalls`.
 
 ## 5. Plan of work
 

@@ -1,7 +1,7 @@
 ---
 id: T06-signs
 title: Neon signs, blade signs and hologram advertisements
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T06-signs.md, src/cpm/signs/**, tests/signs/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -37,8 +37,18 @@ club's sign if the layout gives them to `ends`; the stalls' own menu boards (T02
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit. Provides objects in `CPM_signs` tagged `cpm_neon` and
-`cpm_hologram`; read by `neon-holo` and `dark-with-accents`.
+Consumes `core.layout`: `SIGN_SLOTS` whose module is `signs` (54: wall signs, blade signs
+over the alley, banners; each with a rectangle, anchor, facing normal and size) and
+`HOLO_SLOTS` (8, over the aisle, 6 to 22 m up; one is `holo_dancer`, the `holograms` still's
+subject). Not `market_sign` and `club_sign` (T04). The kit (`materials.neon`,
+`neon_flicker`, `hologram`, `pixel`, `font` with Latin and kana-like glyphs).
+
+Provides objects in `CPM_signs`: every neon object tagged `cpm_neon` and `cpm_slot=<slot>`
+with a coloured (saturated) emissive material; at least 40 slots lit (white neon does not
+count); every hologram `cpm_hologram` and `cpm_slot=<holo slot>`, its frame index changing
+over the loop and reaching the sprite sheet; spill lights `cpm_module_light=sign_spill`,
+light-linked when a spill would light the rain. Emission about 1.5 to 3 (T00's measurement in
+`AGENTS.md`). Read by `neon-holo` and `dark-with-accents`.
 
 ## 5. Plan of work
 

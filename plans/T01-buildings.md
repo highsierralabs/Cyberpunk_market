@@ -1,7 +1,7 @@
 ---
 id: T01-buildings
 title: The two tall buildings
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T01-buildings.md, src/cpm/buildings/**, tests/buildings/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -36,9 +36,18 @@ cables between the buildings (T05), the ends (T04).
 
 ## 4. Interfaces
 
-Consumes `core.layout` (`BUILDING_MASSES`, `SIGN_SLOTS` as keep-out rectangles), the kit.
-Provides objects in `CPM_buildings` tagged `cpm_building` (and `cpm_prop` with a kind for
-ACs, fire escapes, laundry) for `alley-frame` and `low-poly`.
+Consumes `core.layout`: `BUILDING_MASSES` and `masses_of(side)`, `storey_z(i)`,
+`FIRST_STOREY_H`, `STOREY_H`, `face_y(side)`, `SIGN_SLOTS` and `HOLO_SLOTS` (keep-out: no
+balcony, AC or pipe in front of a slot), `CABLE_SPANS` (T05 hangs cables there: give them a
+bracket or a window to start from if cheap), `band_gaps(side)` (where the ground storey shows
+between stalls: doors, shutters, hatches there), `STREET_END` and `CLUB_END` (the masses meet
+those ends; T04 builds the club's front and the buildings across the street). The kit.
+
+Provides objects in `CPM_buildings`: every face and top part tagged `cpm_building=<side>`
+(`south`, `north`) so `alley-frame` reads each side's height (at least 30 m) and run (at least
+80 m); balconies, ACs, pipes, fire escapes, laundry, tanks, antennas tagged
+`cpm_prop=<kind>`; panes `cpm_glass`; window lights `cpm_module_light=window`. Face budgets:
+`low-poly` (at most 3,000 faces an object; instance or join repeated parts sensibly).
 
 ## 5. Plan of work
 

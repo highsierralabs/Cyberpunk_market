@@ -1,7 +1,7 @@
 ---
 id: T07-people
 title: The people
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T07-people.md, src/cpm/people/**, tests/people/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -34,8 +34,16 @@ Owned: `src/cpm/people/**`, `tests/people/**`. Not: stools, stalls, umbrellas' r
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit. Provides objects in `CPM_people` tagged `cpm_person` with
-role and group; read by `people-placed`.
+Consumes `core.layout`: `PEOPLE_ANCHORS` (135: cook 26, merchant 17, browser 25, seated 20,
+group 25 in six groups `g1` to `g6`, queue 9, bouncer 1, passer 12), each `Anchor`'s position,
+heading (degrees from +X, counter-clockwise), pose (`POSES`, `COOK_POSE` by cooktop kind),
+role, group, `support` and `seat_height`; `layout.yaw(heading, model_front)`. The kit.
+
+Provides objects in `CPM_people`: one root object per anchor at its floor point (also when
+seated), tagged `cpm_person=<anchor>`, `cpm_role=<role>`, `cpm_group=<group>`, with the body
+parented under it; at least 40 faces a person; held props (bowls, chopsticks, umbrellas,
+phones) `cpm_prop=<kind>`. Read by `people-placed` (within 0.3 m across, 0.5 m up; the counts
+by role).
 
 ## 5. Plan of work
 

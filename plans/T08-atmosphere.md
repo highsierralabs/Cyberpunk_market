@@ -1,7 +1,7 @@
 ---
 id: T08-atmosphere
 title: Sky, fog, steam, rain and the grade
-status: draft
+status: ready
 depends_on: [T00]
 owns: [plans/T08-atmosphere.md, src/cpm/atmos/**, tests/atmos/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
@@ -34,10 +34,23 @@ Owned: `src/cpm/atmos/**`, `tests/atmos/**`. Not: flames (T02), lights of any ot
 
 ## 4. Interfaces
 
-Consumes `core.layout`, the kit (`materials.steam`). Provides `CPM_atmos`: fog volumes
-`cpm_fog`, rain `cpm_rain` (moving over the film timeline), steam `cpm_steam` at each
-cooktop; read by `rain-and-fog`, `food-stalls` (steam over each cooktop) and
-`dark-with-accents`.
+Consumes `core.layout`: the alley frame, `STREET_END`, `COOKTOPS` (each with its
+`steam_origin`), the stalls' `awning_edge` boxes (drips), `HOLO_SLOTS`; `core.anim`
+(`LOOP_FRAMES`, the `FILM_*` constants: the film runs 2,160 frames), the kit
+(`materials.steam`).
+
+Provides `CPM_atmos`: fog volumes `cpm_fog` (density at least 0.005); rain `cpm_rain`, which
+must move at frames 1, 1081 and 2153 (`rain-and-fog` reads at least 50 points of it) and
+exist wherever a film camera goes (the whole alley and the street end); one steam object per
+cooktop `cpm_steam=<cooktop>` over it (within 0.6 m across, rising at least 0.5 m) and moving
+over 12 frames; drips and scattered things `cpm_instancer`; the world, the grade in the
+compositor node group (bloom, colour, vignette); fills `cpm_module_light=fill|sky`, with
+`visible_volume_scatter` off and light linking where a fill would light the rain. Read by
+`rain-and-fog`, `food-stalls` and `dark-with-accents`. The grade is what `dark-with-accents`
+measures with `signs`: keep the hero's median luminance at most 0.12 with at least 1% of
+pixels bright and saturated (§5). A budget for the rain: its cost at 1080p, 32 samples, from
+the `hero` and `wok` views, measured and written down (the film's frames may take 25 s at
+most with everything in).
 
 ## 5. Plan of work
 

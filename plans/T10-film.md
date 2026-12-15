@@ -1,7 +1,7 @@
 ---
 id: T10-film
 title: The showcase film - sound bed, moves, render driver, assembly and check
-status: draft
+status: ready
 depends_on: [T00, T09]
 owns: [plans/T10-film.md, showcase/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**, src/cpm/shots/**, ../Cyberpunk_building/showcase/**, ../Cyberpunk_building/plans/T11-showcase.md]
