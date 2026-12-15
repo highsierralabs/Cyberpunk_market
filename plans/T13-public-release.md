@@ -1,7 +1,7 @@
 ---
 id: T13-public-release
 title: Public release - the MIT licence, and the repository made public
-status: in-progress
+status: done
 depends_on: [T12]
 owns: [plans/T13-public-release.md, LICENSE]
 reads: [architecture.md, AGENTS.md, README.md, docs/BUILD.md, docs/GOVERNANCE.md, .githooks/**]
@@ -57,6 +57,14 @@ topics (not asked for).
   Section 9 lists the one address found.
 - [x] 15:20 M2: `LICENSE` copied from Cyberpunk_building (`cmp` identical, the same text as
   Platonic_solids_viewer's).
+- [x] 15:21:21 to 15:23:50 M3: the gate through the runner, GATE PASS 19 of 19 in 147.9 s
+  (receipt 20261215T232122114Z-gate-7542ae); `plans-check --unowned` OK (14 plans). Three
+  commits by path (6cab05e, be6a429, 9397b62), none with attribution. `public-safety.sh HEAD`
+  passed; the `pre-push` hook passed on `git push` (2f2a379..9397b62), 15:24:09.
+- [x] 15:24:12 M4: `gh repo edit --visibility public`. Read back with `gh repo view`: PUBLIC,
+  licence `mit`, branch `main`. Read without a token: the API gives `"private": false`,
+  `"spdx_id": "MIT"`, about 236 MB; README.md, LICENSE, the hero still and the film excerpt
+  answer 200 from raw.githubusercontent.com.
 
 Failed repairs to any behaviour: 0.
 
@@ -79,3 +87,9 @@ Failed repairs to any behaviour: 0.
 | 2026-12-15 | The stir-fry recording's ID3 address published as is | Section 9 |
 
 ## 12. Outcomes and retrospective
+
+https://github.com/highsierralabs/Cyberpunk_market is public under the MIT licence since
+2026-12-15 15:24, with its whole history: the design, the plans, the run log, the evidence
+receipts and the release files of v1.0.0 and v1.0.1 (both films are in the history, about
+88 MB each, under GitHub's 100 MB file limit and over its 50 MB recommendation). Nothing
+deploys from it. Known and accepted: the stir-fry recording's own ID3 address (section 9).
