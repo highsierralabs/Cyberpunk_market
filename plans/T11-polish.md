@@ -5,7 +5,7 @@ status: draft
 depends_on: [T09, T10]
 owns: [plans/T11-polish.md]
 reads: [architecture.md, AGENTS.md, src/**, showcase/**, tools/**]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T11: Polish
@@ -91,6 +91,24 @@ before the review round, alone, about an hour: a floor of 45 minutes of work, a 
   - groups: the group shows mostly its back.
   - club: very magenta; white octagon outlines at floor level by the door (not identified:
     splash instances?); the bouncer lost against the wall.
+- P9 (T10 M3 report, 02:46; the preview film `.tmp/T10/films/preview.mp4`, film frame numbers;
+  look sheets `.tmp/T10/m3_look/`) In motion:
+  - mouth: the near-lane traffic (T04) seen from T09's far-sidewalk camera. Five vehicles in
+    the 288-frame loop each cover much of the frame (scene frames about 17-41, 81-97, 105-157,
+    193-209, 253-273). The shot now runs the scene 179 frames ahead
+    (`showcase/render_showcase.py` `SCENE_OFFSET`), which clears its opening, still frame and
+    dissolve, but a van still fills the frame at film frames 129-141. Thin the near lane, keep
+    it to small cars, or move it off the camera's line, without losing traffic at the end
+    (R2: moving vehicles at the street end).
+  - wok: crown-shaped flames throughout the shot (169-360), as P2; a white rain needle at the
+    lower centre-left of the still frame (265), as P8 noodle_bar.
+  - holograms: the dancer reads pink-white (673-864), as P4.
+  - noodle_bar: the nearest seated patron becomes a dark mass at the shot's end (500-528).
+  - hero: the film holds it for 10 s (1680-1944); dark facades fill about 40% of the frame,
+    as P8.
+  - The market sign's "W" in NIGHTWIRE dims for single frames during the hold and the fade
+    (1771, 1933): its designed flicker, on the film's last image. Keep the flicker elsewhere;
+    the market sign's own letters may hold steady.
 
 ## 8. Progress
 
