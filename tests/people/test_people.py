@@ -112,6 +112,13 @@ def test_props_tagged_and_held():
     assert len(umb) == sum(1 for a in layout.PEOPLE_ANCHORS.values() if a.pose == "walk_umbrella")
 
 
+def test_toss_phase_pinned():
+    """The wok cook's toss phase: zlib.crc32(cooktop name) / 2**32, the one formula `food` uses
+    for the wok (tests/food pins the same number; review round 1, finding 5)."""
+    assert poses.toss_phase("s01_wok_a") == 0.19734591827727854, poses.toss_phase("s01_wok_a")
+    assert poses.toss_phase("n04_wok_a") == 0.2390562053769827, poses.toss_phase("n04_wok_a")
+
+
 def test_seated_people_sit_at_the_seat():
     _, ppl = _build()
     for name, p in ppl.items():

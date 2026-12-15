@@ -11,6 +11,7 @@ browser 0.45 m from the counter's front; a seated patron 0.4 m from the bar's fr
 Every motion is periodic over the loop (`body.rot_motion`, `body.arm_motion`).
 """
 import math
+import zlib
 
 from mathutils import Vector
 
@@ -24,6 +25,18 @@ COOK_D = (layout.STALL_DEPTH - layout.COUNTER_DEPTH) - (layout.BACK_DEPTH + layo
 """How far the counter's back edge stands in front of a cook (0.425 m)."""
 TOP_D = COOK_D + layout.COUNTER_DEPTH / 2
 """How far the cooktop's centre stands in front of a cook (0.775 m)."""
+
+TOSS_CYCLES = 18
+"""Wok tosses a loop (16 frames each), as many as `food` gives the wok."""
+TOSS_LIFT = 0.05
+"""Metres the wok hand rises at the top of a toss, with the wok's grip (`food`'s TOSS_LIFT)."""
+WOK_GRIP = (0.276, -(TOP_D - 0.239), CZ + 0.374)
+"""Where the wok cook's left hand holds the wok, in the root's frame: the grip of the wok's ear
+handle on the cook's left as `food` builds it (0.39 m from the bowl's axis, turned 45 degrees
+from the alley toward the cook, 0.15 m over the bowl's pivot 0.17 m over the counter, the bowl
+tipped 12 degrees toward the aisle: 0.276 m to the cook's left of the cooktop's centre, 0.239 m
+toward the cook, 0.374 m over the counter). tests/food checks the hand meets the wok there over
+a loop (review round 1, finding 5)."""
 
 POLE_L = (0.55, 0.6, -1.0)
 POLE_R = (-0.55, 0.6, -1.0)
@@ -84,20 +97,40 @@ def look_around(p, rng, n=3, amp=28.0, nod=0.0):
 # ----------------------------------------------------------------------------- cooks
 
 
+def toss_phase(name):
+    """A wok cook's toss phase in [0, 1) from the cooktop's name: crc32 of the name over 2**32,
+    the one formula `food` uses for the wok (each module's test pins it on one name), so the
+    hand and the wok agree without either module reading the other's objects."""
+    return zlib.crc32(name.encode()) / 2 ** 32
+
+
+def toss(t, phase):
+    """How far into a toss the wok is at loop phase t: 0 at rest, 1 at the top, TOSS_CYCLES a
+    loop; the same curve as `food`'s wok."""
+    return max(0.0, wave(t, TOSS_CYCLES, phase))
+
+
 def wok_toss(b, a, rng):
+    grip = Vector(WOK_GRIP)
     spec = {"legs": "wide", "spine": (14, 0, 0), "head": (24, 0, 0),
-            "arm_l": ("ik", (0.13, -0.46, CZ + 0.16), POLE_L), "arm_r": ("ik", (-0.12, -0.55, CZ + 0.3), POLE_R)}
+            "arm_l": ("ik", grip, POLE_L), "arm_r": ("ik", (-0.12, -0.55, CZ + 0.3), POLE_R)}
 
     def after(p, rng):
         ph = rng.random()
-        base_l = Vector((0.13, -0.46, CZ + 0.16))
+        top = a.name[len("cook_"):]
+        # the toss's phase from the cooktop's name, as the wok's (review round 1, finding 5);
+        # a wok_toss with no cooktop has no wok to keep step with
+        tp = toss_phase(top) if a.name.startswith("cook_") and top in layout.COOKTOPS else ph
         base_r = Vector((-0.12, -0.55, CZ + 0.3))
-        # the wok hand jerks forward and up (a toss) 18 times a loop; the ladle hand scoops
-        arm_motion(p, 1, lambda t: (base_l + Vector((0.0, -0.05 * max(0.0, wave(t, 18, ph)),
-                                                    0.06 * max(0.0, wave(t, 18, ph + 0.1)))), POLE_L), 144)
+        lean = lambda t: R(2.0) * wave(t, TOSS_CYCLES, tp + 0.5)  # noqa: E731  (back as the wok rises)
+        # the wok hand holds the wok's left ear handle and lifts it with the toss, TOSS_CYCLES
+        # times a loop; solved through the torso's rock so it stays on the handle; the ladle
+        # hand scoops
+        arm_motion(p, 1, lambda t: (grip + Vector((0.0, 0.0, TOSS_LIFT * toss(t, tp))), POLE_L), 144,
+                   torso=(0, lean))
         arm_motion(p, -1, lambda t: (base_r + Vector((0.05 * wave(t, 9, ph), -0.06 * wave(t, 9, ph + 0.25),
                                                      -0.05 * max(0.0, wave(t, 9, ph + 0.5)))), POLE_R), 72)
-        rot_motion(p.objs["torso"], 0, lambda t: R(2.0) * wave(t, 18, ph + 0.6), 144)
+        rot_motion(p.objs["torso"], 0, lean, 144)
         look_around(p, rng, 2, 20.0)
         props.in_hand(p, -1, "ladle", (0.0, -0.55, -0.6), up=(0, -1, 0))
     return spec, after

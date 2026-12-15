@@ -5,7 +5,7 @@ status: done
 depends_on: [T00]
 owns: [plans/T07-people.md, src/cpm/people/**, tests/people/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T07: The people
@@ -159,6 +159,16 @@ anchor's name, so a rebuild gives the same crowd.
   stored on the person; seated hips slide back to keep the knees behind 0.33 m).
 - [x] 2026-12-14 M3: required views looked at with `--massing` and `--atmos`; motion seen
   at three frames; acceptance run; status done.
+- [x] 2026-12-15 Review round 1, finding 5 (the wok cook's hand tossed while the wok stood
+  still): `wok_toss`'s left hand now holds the grip of the wok's left ear handle (`WOK_GRIP`,
+  root frame (0.276, -0.536, CZ + 0.374), as T02 builds it) and rises 5 cm with it at
+  `toss(t, toss_phase(cooktop))`, where it jerked forward and up from a point beside the
+  burner; the phase comes from the cooktop's name by T02's formula (crc32 / 2**32), not from
+  `rng.random()`, and the torso's rock follows it. `body.arm_motion` gained `torso=(index, fn)`:
+  each key is solved through the torso's pose at that phase, so the hand stays on the handle
+  while the torso rocks. The ladle hand and the glances keep their rng draws. Test first:
+  `test_toss_phase_pinned` failed on the old code (no `toss_phase`); 9 of 9 pass after. The
+  hand against the wok is tested in tests/food (it needs both modules). `check-task T07` PASS.
 
 Failed repairs to any behaviour: 0.
 

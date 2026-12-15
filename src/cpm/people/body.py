@@ -478,21 +478,38 @@ def rot_motion(obj, index, fn, n_keys=KEYS_DEFAULT):
     return anim.smooth(obj, "rotation_euler", keys, index=index)
 
 
-def arm_motion(p, side, fn, n_keys=KEYS_DEFAULT):
+def arm_motion(p, side, fn, n_keys=KEYS_DEFAULT, torso=None):
     """An arm that follows fn(phase) -> (target in the root's frame, pole in the torso's) over
     the loop, solved at each key: smooth keys on the upper arm's three angles and the elbow.
-    Leaves the arm posed at phase 0."""
+    Leaves the arm posed at phase 0.
+
+    torso: (index, fn) when the torso is also keyed by `rot_motion(torso, index, fn, n_keys)`:
+    each key is then solved with the torso turned to its pose at that phase, so the hand is at
+    its target in the root's frame while the torso moves (review round 1, finding 5: the wok
+    cook's hand stays on the tossed wok's handle). Without it the arm is solved on the torso's
+    rest pose and is carried by the torso's motion."""
     step = _check_keys(n_keys)
     k = "l" if side > 0 else "r"
     up, fo = p.objs["upper_" + k], p.objs["fore_" + k]
     rows = []
     prev = None
-    for i in range(n_keys):
-        tgt, pole = fn(i * step / anim.LOOP_FRAMES)
-        R, bend = p.solve_arm(side, tgt, pole)
-        eu = R.to_euler("XYZ", prev) if prev is not None else R.to_euler("XYZ")
-        prev = eu
-        rows.append((i * step, tuple(eu), bend))
+    rest = tuple(p.objs["torso"].rotation_euler)
+    try:
+        for i in range(n_keys):
+            t = i * step / anim.LOOP_FRAMES
+            if torso is not None:
+                ti, tfn = torso
+                r = list(rest)
+                r[ti] += tfn(t)
+                p.set_rot("torso", tuple(r))
+            tgt, pole = fn(t)
+            R, bend = p.solve_arm(side, tgt, pole)
+            eu = R.to_euler("XYZ", prev) if prev is not None else R.to_euler("XYZ")
+            prev = eu
+            rows.append((i * step, tuple(eu), bend))
+    finally:
+        if torso is not None:
+            p.set_rot("torso", rest)
     # close the loop on the first key's Euler (compatible with the last)
     for idx in range(3):
         anim.smooth(up, "rotation_euler", [(o, e[idx]) for o, e, _ in rows], index=idx)
