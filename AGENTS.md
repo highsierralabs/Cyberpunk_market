@@ -42,7 +42,7 @@ node scripts/harness.mjs --only food --view food --out .tmp/T02/food.png [--res 
                                          # one module on the neutral stage; --massing draws the layout's boxes where
                                          #   siblings' parts go, --ghosts grey building masses; --view top: the plan diagram
 node scripts/harness.mjs --only none --view top --out .tmp/x.png   # the whole layout as a diagram (4.5 s)
-node scripts/test.mjs --module core      # in-Blender unit tests (66 pass for core, 1.0 s); --module <m> for yours
+node scripts/test.mjs --module core      # in-Blender unit tests (69 pass for core, about 2 s); --module <m> for yours
 node scripts/gcg-evidence.mjs status     # the evidence harness (orchestrator only)
 cd src; python -c "from cpm.core import layout; layout.describe()"   # the market as a table (any Python)
 ```
@@ -207,7 +207,9 @@ the orchestrator.
 ### Observed by T09 and T10 (2026-12-14 and 15)
 
 - The whole scene: 5,283 objects, about 236,000 faces, 682 packed images; builds in about
-  13 s; the strict gate runs in about 123 s `[O]`.
+  13 s; the strict gate ran in about 123 s, and in about 157 s since the parts that read
+  pictures were added (2026-12-15, the planted-fault gaps; measured with another Blender
+  rendering, so an upper bound) `[O]`.
 - A 1080p frame at 32 samples takes 12.9 to 15.8 s on a quiet GPU (mean 14.5 s over the ten
   cameras): about 9 h for the film's 2,160 frames; a 4K still at 128 samples 128 to 168 s
   `[O: T09]`. Times taken while another Blender renders are upper bounds only.
@@ -289,6 +291,35 @@ the orchestrator.
 - With `scene.cycles.use_animated_seed = False` the noise pattern is the same on every frame
   `[N]`.
 - The film's timeline runs past frame 288; periodic animation carries on through it.
+
+### What the checks read since the planted-fault pass (2026-12-15)
+
+- A scene case that promises something is *seen* renders one still camera at 480x270 with the
+  thing hidden from render and compares the mean luma with the normal picture
+  (`tests/checks/cpm_checks.py` `seen_part`): the club sign (club camera), steam (grill_smoke),
+  parts (parts_bins), holograms (holograms), rain (hero). Mean luma, not mean absolute
+  difference: hiding a transparent thing reshuffles the samples behind it, and the absolute
+  difference keeps half the contribution even when the thing is invisible `[O: gaps]`.
+- Margins on 8f130ba: parts 2.0x its threshold, steam 2.6x, rain 2.7x, club sign and
+  holograms 3.0x. Lightening the rain to under about 37% of its 8f130ba contribution fails
+  `rain-and-fog`; a change that lowers one on purpose resets its threshold with a decision
+  note in T00's plan, never by itself.
+- `pixel-textures` holds each module's median share of equal adjacent texels to at least 0.6
+  of its own figure at 8f130ba (people 0.062 and alley 0.144 are dithered by design, so no
+  single floor works). A module that redraws its textures on purpose updates its figure in
+  `checks_r6.py` with a note.
+- `low-poly` refuses custom split normals, Weighted Normal, Normal Edit, Subdivision and
+  Multires modifiers, and a node group with Set Shade Smooth on or Smooth by Angle, in every
+  module.
+- `release-stills` holds each still to its own camera's render from the released file
+  (nearest, and mean luma within 8%) and refuses a render stamp or a path in its header.
+  `core.render.configure` turns every `use_stamp*` setting off: Blender's defaults write the
+  .blend's path, the date and the render time into every PNG and JPEG `[O]`. Cycles' own
+  statistics (`Blender:cycles.*`) are still written; they hold no path.
+- `release-film` judges dissolves by frame offset (offset 0 best among -3 to +3), with no
+  tolerance taken from the film under test; `release-sound` checks cooking by shot from the
+  stems, without the mix's level model.
+- `check-task` prints each case's qualifications (a part not run in a one-module build).
 
 ### The pixel look
 
