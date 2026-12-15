@@ -160,7 +160,18 @@ whom, and the design are in [docs/BUILD.md](docs/BUILD.md),
 
 ## Build cost
 
-Filled in at the closeout.
+Built on 2026-12-14 and 15 by an autonomous run of the go-claude-go skill in Claude Code.
+
+| | |
+|---|---|
+| Time | 16 h 53 min from the brief (20:50 on 2026-12-14) to the closeout (13:43 on 2026-12-15), 16 h 49 min of it active; 8 h 7 min of that was the film rendering |
+| The operator's part | 4 questions answered and the design approved; after that, one change to the design answered (DC-01: name Node beside Blender and ffmpeg) |
+| Agents | Claude Opus 5.5 orchestrating, with 21 subagents on Opus 5.5; reviewed by Codex (`gpt-6.2-astra`) in 2 rounds |
+| Output | 3.1 million output tokens over 2,680 API responses |
+| Metered cost | $273.94 at API prices as Claude Code metered it for the session: an estimate on a subscription, not a bill, and whether it counts the subagents is not established |
+
+The breakdown by agent and by stage, and how to read these figures, is in
+[docs/BUILD.md](docs/BUILD.md#build-cost).
 
 ## License
 

@@ -387,4 +387,75 @@ blocker; the reserve round was not used, and the product did not change after it
 
 ## Build cost
 
-Filled in at the closeout.
+Figures as of 2026-12-15 13:43 (Pacific), when this section was written: the closeout
+commit, the last gate and release-check runs, the tag and the push came after and are not in
+them.
+
+| | |
+|---|---|
+| Started | 2026-12-14 20:50 (Pacific), the brief |
+| Elapsed | 16 h 53 min from the brief to this section |
+| Active time | 1,009 min (16 h 49 min): the clock less the opening questions' wait of at most 4 min, against no ceiling (full mode names none) |
+| The operator's part | Four opening questions in one call (at most 4 min); the design approval (asked 21:11, answered 21:18; a subagent worked meanwhile, so not taken out); DC-01 after it (asked and answered at 05:22, the film rendering meanwhile) |
+| Models | Claude Opus 5.5 (`claude-opus-5-5`) for the orchestrating session and all 21 subagents: the sound search, every task's executor, the stranger's pass, the planted faults, the gaps, the review repairs and the pages. Codex with `gpt-6.2-astra` for the two review rounds |
+| API responses | 2,680 |
+| Output tokens | 3,084,602 |
+| Input tokens | 5,548 uncached, 11,091,671 written to cache, 757,666,126 read from cache |
+| Metered cost | $273.94, read 13:43 from the session's usage log (it read $1.52 at 20:51, before the run's first step) |
+| What the meter covers | The session as Claude Code metered it; whether that includes the subagents is not established |
+| Weekly meter | 30% at the start, 41% at the closeout |
+
+**By stage**, from the run log's progress lines, by the clock:
+
+| Stage | Minutes | What it covers |
+|---|---:|---|
+| Opening set and design | 25 | 20:50 to 21:19: the machine and the neighbouring build read, the questions, the repository, a prototype render, the design, to the operator's approval; the questions' wait taken out |
+| Foundation | 42 | 21:19 to 22:01: T00 (the kit, the layout, the gate, the checks) and the evidence contract |
+| The parallel tasks | 50 | 22:01 to 22:51: T01 to T08 and the sound bed, side by side, each checked and committed; the gate over the whole scene |
+| Integration and its checks | 239 | 22:51 to 02:50: T09 (the cameras and stills) and T10's film machinery side by side, then the preview film (82 min of rendering) and the strict gate |
+| The stranger's pass and its repairs | 82 | 02:50 to 04:12: the stranger's pass, the planted faults and the gaps they showed, with the polish (T11, 03:04 to 04:08) beside them |
+| Polish | | Inside the row above |
+| Review rounds and repairs | 41 | 04:12 to 04:53: round 1 and its repairs by two executors, the gate; round 2 (05:23 to 05:27) ran inside the next row |
+| Release and closeout | 530 | 04:53 to 13:43: the release build again (27 min), the film (8 h 7 min of rendering, then the mix, the assembly and its check), the README and this page beside it, DC-01, the film watched, the evidence kept |
+
+**By agent**, from Claude Code's own transcripts, each API response counted once:
+
+| Agent | Model | API responses | Input (uncached) | Output | Cache writes | Cache reads | First to last response |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Main session (orchestrating) | `claude-opus-5-5` | 412 | 894 | 380,871 | 1,010,698 | 122,021,335 | 1012 min |
+| Find free sound recordings for the film | `claude-opus-5-5` | 61 | 124 | 59,366 | 235,505 | 8,163,348 | 25 min |
+| T00 foundation executor | `claude-opus-5-5` | 98 | 196 | 193,224 | 439,338 | 31,915,936 | 35 min |
+| T01 buildings executor | `claude-opus-5-5` | 71 | 142 | 161,522 | 404,063 | 20,607,730 | 31 min |
+| T02 food stalls executor | `claude-opus-5-5` | 75 | 152 | 120,924 | 353,580 | 19,670,241 | 24 min |
+| T03 parts merchants executor | `claude-opus-5-5` | 97 | 196 | 162,312 | 382,727 | 27,079,741 | 32 min |
+| T04 alley ends executor | `claude-opus-5-5` | 77 | 156 | 151,389 | 386,302 | 21,056,677 | 28 min |
+| T05 alley floor executor | `claude-opus-5-5` | 94 | 188 | 166,252 | 423,502 | 28,623,016 | 40 min |
+| T06 neon and holograms executor | `claude-opus-5-5` | 82 | 166 | 126,266 | 385,096 | 23,398,807 | 27 min |
+| T07 people executor | `claude-opus-5-5` | 70 | 140 | 118,184 | 342,593 | 17,939,449 | 28 min |
+| T08 atmosphere executor | `claude-opus-5-5` | 126 | 258 | 151,448 | 455,193 | 41,621,575 | 47 min |
+| T10 M1 sound bed executor | `claude-opus-5-5` | 120 | 248 | 167,821 | 400,322 | 31,102,807 | 33 min |
+| T09 stills executor | `claude-opus-5-5` | 186 | 390 | 142,049 | 419,920 | 52,285,597 | 95 min |
+| T10 M2 film machinery executor | `claude-opus-5-5` | 114 | 242 | 154,704 | 374,824 | 32,600,450 | 42 min |
+| T10 M3 preview film executor | `claude-opus-5-5` | 167 | 362 | 121,813 | 2,664,409 | 40,989,164 | 137 min |
+| Stranger's-eyes pass on the market | `claude-opus-5-5` | 50 | 100 | 45,749 | 178,900 | 6,576,010 | 9 min |
+| Planted faults on the 12 output paths | `claude-opus-5-5` | 103 | 210 | 77,041 | 274,748 | 21,807,117 | 29 min |
+| T11 polish executor | `claude-opus-5-5` | 282 | 574 | 202,534 | 601,530 | 107,263,806 | 64 min |
+| Close the planted-fault gaps | `claude-opus-5-5` | 117 | 240 | 112,557 | 333,921 | 30,167,490 | 31 min |
+| Review repairs A: wok toss, drips | `claude-opus-5-5` | 119 | 244 | 120,179 | 394,161 | 36,088,307 | 28 min |
+| Review repairs B: film, render, checks | `claude-opus-5-5` | 81 | 164 | 79,310 | 273,860 | 16,332,248 | 24 min |
+| T12 M3: README, build page, screenshots | `claude-opus-5-5` | 78 | 162 | 69,087 | 356,479 | 20,355,275 | 12 min |
+| **All agents** | `claude-opus-5-5` | 2,680 | 5,548 | 3,084,602 | 11,091,671 | 757,666,126 | |
+
+**How to read these.**
+
+- The dollar figure is what Claude Code metered at API prices. On a subscription it is an
+  estimate of the work's size, not a bill.
+- Whether the metered figure counts the subagents' usage is not established; the token
+  table above does count them.
+- The weekly meter is the account's, so a change in it is an upper bound if other sessions
+  ran in the same hours.
+- Not counted: the reviewer's own usage (Codex, another service); the machine's work
+  (Blender's builds and renders, among them the film's 8 h 7 min and the stills' 27 min,
+  ffmpeg's encodes); the closeout's last runs, the tag and the push.
+- A subagent's "first to last response" is its span by the clock, tool runs included. The
+  spans overlap where agents ran side by side, so they do not add up to the build's time.
