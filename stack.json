@@ -1,0 +1,14 @@
+{
+  "blender": {
+    "version": "5.2.2",
+    "candidates": [
+      "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+    ],
+    "env": "BLENDER",
+    "python": "3.13.13",
+    "numpy": "2.3.4",
+    "cycles_device": "CUDA"
+  },
+  "ffmpeg": { "version": "9.0.2", "commands": ["ffmpeg", "ffprobe"] },
+  "node": { "range": ">=24.14.1 <25" }
+}
