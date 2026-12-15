@@ -796,6 +796,36 @@ the two disagree.
   noodle hologram and pulls back over HOTEL and the awnings to the hero, which holds 1681 to
   1920 with only rain and people moving, then fades to black over the last 24 frames.
 
+- [x] 2026-12-15, after the release (v1.0.0 tagged 13:49), the operator listened to the film:
+  "The film sound is generally okay, but I don't hear the thump, thump, thump from the
+  Synthwave Club. It's drowned out by the rain." T10 back to in-progress.
+- [x] Measured (scratch, `.tmp/club/`, the released stems): at the club shot the club layer was
+  -19.6 LUFS against the rain's -23.7, louder by K-weighted loudness, but all of it below
+  250 Hz (-44.7 dBFS at 250-500 Hz against the mix's -28.6; -78 above 500 Hz). The recording's
+  48 to 75 s, under the groups and club shots, is a dense section whose sustained bassline fills
+  the low band between kicks (its kick swing 14 to 19 dB, against 28 to 38 in the opening and
+  the breaks), and the beat carried 7 to 10% of the mix's envelope modulation there. A layer
+  levelled by LUFS gets full gain for sub-bass that the ear, and any small speaker, hears little
+  of: the check's `ends` passed on levels nobody could hear as a beat.
+- [x] Variants in a scratch copy of HEAD (`git archive`, mixed there, the main tree untouched):
+  a 500 Hz wall gave +15 dB at 250-500 Hz but no beat (swing 11 dB); a gate and ffmpeg's
+  `virtualbass` changed nothing measurable; re-timing the recording so its kick-forward opening
+  plays under the club-end shots gave the beat (38 to 56% of the modulation); a soft clip gave
+  the kick harmonics at 120-500 Hz; +9 LU of club gain drove the limiter (sample peak -0.08
+  dBFS against -2), so the club's room was made by dipping rain and murmur under it instead.
+  The model's floor did not bind at the street end, so lowering it changed nothing.
+- [x] Two clips of film 0:42-1:10 sent to the operator (the release and D: the re-timed,
+  re-voiced club at the same loudness): "Better, but louder still". Then G (D with the rain and
+  murmur dipped under the club): "Apply it as v1.0.1 (Recommended)".
+- [x] G applied in `showcase/mix.mjs`; `check_sound.mjs` has a part `club-beat`, which failed on
+  v1.0.0's film and stems (groups 3.0% and 16.8 dB, club 9.1% and 12.5 dB) and passes on G
+  (38.0% and 3.1 dB, 38.7% and 1.3 dB). `audio`, then `assemble --frames renders/film --out
+  docs/release/cyberpunk_market_showcase.mp4` (no render: the frames of 13:28 are the film's):
+  91.94 MB; its sound decodes to the same MD5 as the approved clip's source. `check`: CHECK PASS
+  3/3, release-sound 12 parts; -19.20 LUFS, -2.00 dBTP; the club 9.9 dB louder at its end on
+  average and 7.4 shot for shot (v1.0.0: 16.4 and 12.2), because the layer is louder everywhere
+  (-31.3 LUFS at the mouth against -42.1). 14:37 T10 done again.
+
 Failed repairs to any behaviour: 2, one each: held frames (review round 1, finding 3: the
 guard still holds a frame missing from an `--every` preview's own schedule) and resume
 bookkeeping (finding 4: an `--every` re-render rewrites the whole shot's record). Both left as
@@ -866,6 +896,11 @@ report, before the preview).
   render time is mostly that fixed cost.
 - M3: Blender's Python output reaches a pipe only when flushed: a probe piped through `grep |
   head` showed nothing for its whole run. Write to a log file, print with `flush=True`.
+- v1.0.1: a layer levelled by LUFS can be heard as nothing. K-weighting barely discounts 40 to
+  120 Hz, so the club, all of it below 250 Hz, sat 4 LU over the rain at its door and the operator
+  heard no beat. A loudness or level check of a bass layer says little about what is heard.
+- v1.0.1: ffmpeg's `agate` (threshold 0.12) and `virtualbass` (cutoff 120, strength 2) left the
+  club's bands and swing unchanged within 0.1 dB here.
 
 ## 10. Decision log
 
@@ -900,6 +935,10 @@ report, before the preview).
 | M3 01:04 | The preview at 8 samples (960x540, denoised as the file sets) | Measured on an idle machine (GPU 1%, no other Blender), 22 frames of wok, holograms and hero each: 8 samples 2.36 s a frame all in (51.9 s), 16 samples 2.90 s (63.8 s); the first frame of a run 3.9 to 4.4 s. 2,160 frames: 85 min at 8 against 104 at 16, and the brief's limit is about 90. Side by side at 960x540 (`.tmp/T10/bench_cmp.png`) the two show no difference that reads; about 1.7 s of each frame is fixed cost (sync, denoise, PNG), so 12 samples (about 95 min) would not fit either |
 | 2026-12-15 03:30 (the gaps pass; the orchestrator chose the part) | `dissolves` judged by frame offset, not by a tolerance: over each dissolve's frames 3 to 20 the film's mean difference from the cross-fade with the outgoing shot moved by o (then the incoming shot moved by o), o from -3 to +3, is least at 0; and at 25, 50 and 75% of each shot the film frame is nearest the shot's own frame, not its frames up to 3 away. Ties pass (frames held by `--every` make neighbours equal). The worst dissolve frame against the cross-fade and the coding error are still printed, as figures | The old tolerance, `max(2E, E + 0.004)` with E the largest coding error on the shots' middle frames, came from the film under test: F11's lagged shot raised E from 0.0120 to 0.0284 and its own allowance with it. Frames 3 to 20 keep every offset inside both shots' own frames. On the preview the nearest other offset was at least 1.19x offset 0 (groups>club, the club side); on F11 offset -3 was best by 0.37 to 0.68x |
 | 2026-12-15 03:35 (the gaps pass) | `cooking-near-cooktops`: the cooking stem's level as heard (power mean of 1 s RMS over each shot's frames alone on screen, read from the timeline's shots and its dissolve, outside the fades) on wok, noodle_bar and grill_smoke, each over each of groups and club, and their power means at least 3 dB apart | Independent of the level model: it uses no `framesDb`, `levelAt` or `soloSpans`, so a fault in the model shows (F12: levels-follow-model passed "within 0.00 dB"). Measured on the preview's stems: 6.4 dB on average, 2.7 dB shot for shot; 3 dB is about half the average. Shot for shot is the thinner margin |
+| 2026-12-15, v1.0.1 (the operator's listen) | The club's recording repeats every 158 beats (`to` 83.9574, `xfade` 0.9: a period of 83.0574 s at 114.14 a minute) from 34.0574 s in, so that its kick-forward opening plays from film 49.0 s, under the groups and club shots, and wraps under the screens>groups dissolve | Band filters cannot pull the kick out of the dense section's bassline (the swing stayed at 11 dB through every filter tried); the opening has the kick alone. The beat grid was measured over the whole cut (114.14 a minute; the opening's and the end's kicks within 2 ms of one grid), so a whole number of beats keeps the beat across the join. The dense side has no steady beat to measure the join against (coherence 0.05 to 0.11): the join was in the clip the operator approved |
+| 2026-12-15, v1.0.1 | The club's chain: `dynaudnorm` (sections evened over about 5 s) in place of the slow compressor; a soft clip (`asoftclip` tanh, 12 dB of drive) for the kick's harmonics; low-passed at 300 Hz, 24 dB an octave (was 220 Hz, 36); the layer at -9 LUFS (was -15) | The opening is 9 dB under the dense sections; small speakers play little below about 200 Hz, and the clip's harmonics put the kick at 120-500 Hz, where it can be heard; the gentler wall still reads as through a wall (above 1 kHz -61 dB of the layer) |
+| 2026-12-15, v1.0.1 | Rain and murmur `under-club`: down by 11 dB times the club's level as a gain (-4.9 dB on the club shot, -3.3 on groups, -0.6 to -1.4 elsewhere), not more club gain | More club gain drove the kicks into the final limiter; the operator asked for it louder still. The rain stays constant in the picture; its sound is masked near the club as a loud room masks rain |
+| 2026-12-15, v1.0.1 | `club-beat` in `release-sound`: on each club-end shot the club's beat (found from the club stem) carries at least 25% of the film sound's envelope modulation, and the club stem at 250-500 Hz (four 2-pole sections each side) is within 8 dB of the film's sound there | The operator's ear found what the checks passed: the check now reads the beat as heard. v1.0.0 read 3.0 to 9.1% and 12.5 to 16.8 dB, v1.0.1 38.0 to 38.7% and 1.3 to 3.1 dB. With two sections a side v1.0.0's bassline leaked into the band (8.0 dB, a pass by rounding) |
 
 ## 11. Contract change requests
 
@@ -926,3 +965,11 @@ the film on any player but ffmpeg's decoder and the frames read from it; the dou
 measure catches a clean double image, not every one (section 9), so the frame-by-frame
 reading stands as the check of record. Two limits from review round 1 stay (Progress, failed
 repairs): both concern `--every` previews, not the release film.
+
+v1.0.1 (2026-12-15, after the release). The operator listened and could not hear the club's
+beat under the rain. The club is now its recording's kick-forward opening under the club-end
+shots, given harmonics a small speaker plays, with the rain and murmur dipped under it; the
+operator approved it by ear on a 28 s clip. The sound check has a part, `club-beat`, that reads
+the beat as heard and fails on v1.0.0. Not verified: the whole v1.0.1 film by ear (only the clip
+of 0:42-1:10 was heard); the beat's join at 0:49 by measurement (the dense side has no steady
+beat to measure against).

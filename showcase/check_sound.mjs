@@ -8,7 +8,8 @@
 // follows the level model; the traffic is louder on the street-end shots than on the club-end
 // shots and the club the other way round; the cooking is louder on the shots nearest the
 // cooktops than on the groups and club shots, read from the stem without the level model; the
-// club's low end is present and its top cut.
+// club's low end is present and its top cut; and on the club-end shots the club's beat is
+// heard: it carries a share of the film sound's swings, in a band small speakers play.
 //
 // sound-credits reads showcase/audio and its CREDITS.md: every recording there has one row
 // with an allowed licence, a source page and the SHA-1 of the file kept, and every recording
@@ -45,6 +46,14 @@ export const SOUND = {
   cookNear: ['wok', 'noodle_bar', 'grill_smoke'],
   cookFar: ['groups', 'club'],
   cookMarginDb: 3.0,
+  // club-beat (v1.0.1, after the operator listened, 2026-12-15, plans/T10-film.md): on each
+  // club-end shot the club's beat carries at least clubBeatShare of the film sound's envelope
+  // modulation, and the club stem in clubBand is within clubBandTolDb of the film's sound
+  // there. v1.0.0 (a sub-bass drone the operator could not hear): 7 to 10% and 16 to 20 dB.
+  clubBeatShare: 0.25,
+  clubBeatRange: [1.5, 3.0],
+  clubBand: 'highpass=f=250,highpass=f=250,highpass=f=250,highpass=f=250,lowpass=f=500,lowpass=f=500,lowpass=f=500,lowpass=f=500',
+  clubBandTolDb: 8.0,
 };
 
 const ALLOWED = ['CC0 1.0', 'Public domain', 'Public Domain Mark 1.0', 'CC BY 3.0', 'CC BY 4.0'];
@@ -252,7 +261,80 @@ export async function releaseSound({ film, tl, points, stemsDir = STEMS_DIR, all
   const highShare = bandRmsDb(clubFile, BAND_HIGH, span) - all;
   add('club-low-end', lowShare >= SOUND.clubLowShareDb && highShare <= SOUND.clubHighShareDb,
     `club stem below about 150 Hz ${f1(lowShare)} dB of the whole (at least ${SOUND.clubLowShareDb}), above about 1 kHz ${f1(highShare)} dB (at most ${SOUND.clubHighShareDb})`);
+  add(...clubBeat({ film, filmPcm, club: stems.club, clubFile, spans, tl }));
   return finish(id, parts, quals);
+}
+
+/** A sound's envelope: the RMS of the channels' mean in 10 ms steps over sample frames
+ *  [f0, f1) (100 values a second). */
+function envelope(data, f0, f1) {
+  const hop = RATE / 100;
+  const n = Math.floor((f1 - f0) / hop);
+  const env = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    let s = 0;
+    for (let i = f0 + k * hop; i < f0 + (k + 1) * hop; i++) {
+      let v = 0;
+      for (let c = 0; c < CHANNELS; c++) v += data[i * CHANNELS + c];
+      v /= CHANNELS;
+      s += v * v;
+    }
+    env[k] = Math.sqrt(s / hop);
+  }
+  return env;
+}
+
+/** The power of an envelope's modulation (mean taken out, Hann window) at the DFT bins
+ *  k * 100 / n Hz between lo and hi: [{f, p}]. */
+function modulation(env, lo, hi) {
+  const n = env.length;
+  let mean = 0;
+  for (const v of env) mean += v;
+  mean /= n;
+  const w = Float64Array.from(env, (v, i) => (v - mean) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1))));
+  const out = [];
+  for (let k = Math.ceil((lo * n) / 100); k <= Math.floor((hi * n) / 100); k++) {
+    let re = 0;
+    let im = 0;
+    const a = (-2 * Math.PI * k) / n;
+    for (let i = 0; i < n; i++) { re += w[i] * Math.cos(a * i); im += w[i] * Math.sin(a * i); }
+    out.push({ f: (k * 100) / n, p: re * re + im * im });
+  }
+  return out;
+}
+
+/** The part `club-beat`: [name, pass, note]. The beat is the strongest periodicity of the club
+ *  stem's envelope in SOUND.clubBeatRange over the film between the fades. On each club-end
+ *  shot (camera x at least SOUND.clubEndX, its frames alone on screen), the film's sound must
+ *  carry at least SOUND.clubBeatShare of its envelope modulation (0.5 to 20 Hz) within 0.1 Hz
+ *  of the beat or its double, and the club stem in SOUND.clubBand must be within
+ *  SOUND.clubBandTolDb of the film's sound in that band: a beat that is heard, in a band that
+ *  small speakers play. Read as heard: no level model, no mix setting. */
+export function clubBeat({ film, filmPcm, club, clubFile, spans, tl }) {
+  const name = 'club-beat';
+  const whole = modulation(envelope(club, Math.round(FADE_IN * RATE), Math.round((tl.seconds - FADE_OUT) * RATE)), ...SOUND.clubBeatRange);
+  const beat = whole.reduce((a, b) => (b.p > a.p ? b : a)).f;
+  const near = (f) => Math.abs(f - beat) <= 0.1 || Math.abs(f - 2 * beat) <= 0.1;
+  const shots = spans.filter((s) => s.x >= SOUND.clubEndX);
+  if (!shots.length) return [name, false, `no club-end shot (camera x at least ${SOUND.clubEndX})`];
+  const rows = [];
+  let pass = true;
+  for (const s of shots) {
+    const t0 = Math.max((s.a - 1) / tl.fps, FADE_IN);
+    const t1 = Math.min(s.b / tl.fps, tl.seconds - FADE_OUT);
+    const m = modulation(envelope(filmPcm, Math.round(t0 * RATE), Math.round(t1 * RATE)), 0.5, 20);
+    const tot = m.reduce((a, b) => a + b.p, 0);
+    const share = m.filter((b) => near(b.f)).reduce((a, b) => a + b.p, 0) / tot;
+    const span = { ss: t0, t: t1 - t0 };
+    const filmBand = rmsDb(decode(film, { ...span, stream: '0:a', filters: SOUND.clubBand }));
+    const clubBand = rmsDb(decode(clubFile, { ...span, filters: SOUND.clubBand }));
+    const ok = share >= SOUND.clubBeatShare && filmBand - clubBand <= SOUND.clubBandTolDb;
+    pass &&= ok;
+    rows.push(`${s.name} ${(100 * share).toFixed(1)}%, ${f1(filmBand - clubBand)} dB${ok ? '' : ' (OVER)'}`);
+  }
+  return [name, pass, `the club's beat ${beat.toFixed(3)} Hz (${(60 * beat).toFixed(1)} a minute); on the club-end shots its share of the film sound's `
+    + `envelope modulation and the club stem's distance under the film's sound at 250-500 Hz: ${rows.join('; ')} `
+    + `(at least ${100 * SOUND.clubBeatShare}%, at most ${SOUND.clubBandTolDb} dB)`];
 }
 
 /** The credits table of CREDITS.md: rows of the first table whose header starts "File here". */

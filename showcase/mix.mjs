@@ -11,7 +11,8 @@
 // The layers (`LAYERS`) and their recordings are credited in showcase/audio/CREDITS.md. The
 // level model (`MODEL`, `levelAt`): x is the camera's place along the alley (0 the street
 // end, 96 the club's front).
-//   rain, murmur   steady (0 dB)
+//   rain, murmur   steady, but masked by the club near it: -dip times the club's level as a
+//                  gain (-4.9 dB on the club shot, -3.3 on groups, -0.6 to -1.4 elsewhere)
 //   traffic        -20 log10(1 + d / d0), d = max(0, x - 0), floored
 //   club           the same with d = max(0, 96 - x)
 //   cooking        the loudest cooktop at the camera: kind's own level - 20 log10(1 + d / d0),
@@ -72,16 +73,19 @@ export const LAYERS = [
     sources: [{ file: 'urban-street-rainy-afternoon_20-105s.flac', from: 0, to: 85, offset: 0, xfade: 0, gain: 0 }],
   },
   {
-    id: 'club', lufs: -15, room: true,
-    filters: 'highpass=f=30,lowpass=f=220,lowpass=f=220,lowpass=f=220,acompressor=threshold=0.1:ratio=3:attack=300:release=2000:knee=4',
-    note: 'heard through walls: low-passed at 220 Hz (36 dB an octave), the song\'s sections evened by a slow compressor (ratio 3 over -20 dBFS), a short room (RT60 0.45 s)',
-    sources: [{ file: 'slampe-synthwave-house_57-141s.flac', from: 0, to: 84, offset: 0, xfade: 0, gain: 0 }],
+    id: 'club', lufs: -9, room: true,
+    filters: 'highpass=f=35,dynaudnorm=f=500:g=9:p=0.5:m=20,volume=12dB,asoftclip=type=tanh,volume=-12dB,lowpass=f=300,lowpass=f=300',
+    note: 'heard through walls (v1.0.1, after the operator heard no thump in v1.0.0): the song\'s sections evened over about 5 s, '
+      + 'the kick given harmonics by a soft clip so that small speakers carry it, low-passed at 300 Hz (24 dB an octave), a short '
+      + 'room (RT60 0.45 s). The stretch repeats every 158 beats (83.057 s at 114.14 a minute) with a 0.9 s crossfade, starting '
+      + '34.057 s in, so that its kick-forward opening plays from film 49.0 s, under the groups and club shots',
+    sources: [{ file: 'slampe-synthwave-house_57-141s.flac', from: 0, to: 83.9574, offset: 34.0574, xfade: 0.9, gain: 0 }],
   },
 ];
 
 export const MODEL = {
-  rain: { kind: 'steady' },
-  murmur: { kind: 'steady' },
+  rain: { kind: 'under-club', dip: 11 },
+  murmur: { kind: 'under-club', dip: 11 },
   traffic: { kind: 'from-x0', d0: 6, floor: -26 },
   club: { kind: 'from-x1', d0: 6, floor: -26 },
   cooking: {
@@ -190,6 +194,8 @@ export function levelAt(id, p, points) {
   const m = MODEL[id];
   const fall = (d, d0) => -20 * Math.log10(1 + Math.max(0, d) / d0);
   if (m.kind === 'steady') return 0;
+  // Masked by the club: down by `dip` dB times the club's own level as a gain (1 at its door).
+  if (m.kind === 'under-club') return -m.dip * 10 ** (levelAt('club', p, points) / 20);
   if (m.kind === 'from-x0') return Math.max(m.floor, fall(p[0] - points.alley.x0, m.d0));
   if (m.kind === 'from-x1') return Math.max(m.floor, fall(points.alley.x1 - p[0], m.d0));
   if (m.kind === 'cooktops') {

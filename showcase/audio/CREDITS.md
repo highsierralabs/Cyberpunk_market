@@ -89,3 +89,10 @@ with a few voice-like harmonic events; the stir-fry shows a burner's roar betwee
 and 300 Hz with the spatula's clicks across the band. Whether any speech can be made out in
 the crowd or the cooking, whether the crows the traffic page mentions are heard, and whether
 the club reads as a club, are for a listener to judge.
+
+The operator listened to the film on 2026-12-15 (v1.0.0): the sound "generally okay", but
+the club's thump not heard under the rain. In v1.0.1 the mix plays the club recording's
+kick-forward opening (seconds 0 to 15 of this cut, which repeats every 158 beats) under the
+club-end shots, gives the kick harmonics and dips the rain and the murmur under it; the
+operator approved that by ear on a clip of the film's 0:42 to 1:10. The recordings and their
+cuts did not change.
