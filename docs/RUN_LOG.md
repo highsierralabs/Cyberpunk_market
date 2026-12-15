@@ -249,6 +249,8 @@ fault of the change. Added when they happen.
 
 **Design drift** (`git diff cyberpunk-market-design-1 -- architecture.md`).
 
+20 lines added, 12 removed. Approved changes: **DC-01** (R10 and section 1's line under "The means to make it again" name Node 24 beside Blender 5.2 and ffmpeg; D-12; tag `cyberpunk-market-design-2`), with the status line and the opening of section 7 saying so. Not on the agreed list, recorded in the decision log or the text: section 3 now says the mouth shot runs the scene 179 frames ahead of the film and what that does to its dissolve (review round 1, finding 2); section 6's rows for R2, R3, R5, R6, R7, R8 and R9 say what the checks read since the planted-fault pass (D-11: the club sign, steam, parts, holograms and rain each seen in a picture; the equal-texel share; no normal-changing modifier; each still against its own camera; dissolves by frame offset; cooking by shot) and since review round 1 (every film frame rendered, every dissolve frame within 0.03 of its cross-fade, the saved resolution, no stamp or path in a still's header). No starting value in section 5 moved.
+
 **Verified, and how.**
 
 **Not verified, and why.**
