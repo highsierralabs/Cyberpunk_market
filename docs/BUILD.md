@@ -59,8 +59,8 @@ The film was rendered from the released `.blend` by `showcase.mjs render`: 2,160
 1920x1080 and 32 samples from 05:21 to 13:29, 8 h 7 min, about 13.5 s a frame (no other
 Blender ran meanwhile). `audio` mixed the sound from the timeline that render wrote in 7.5 s,
 and `assemble` made the film in 33.5 s: 1,944 frames, 81.00 s, 91.92 MB, into
-`docs/release/`. The released files are kept in this repository, which is
-private; nothing is published anywhere else.
+`docs/release/`. The released files are kept in this repository, public under the MIT
+licence since 2026-12-15 (`plans/T13-public-release.md`); nothing is published anywhere else.
 
 **The film's timeline.** Ten shots in the stills' order. Each of the first nine is 192 frames
 (8 s), and consecutive shots overlap by 24 frames (1 s) for the dissolve. Each is a slow move

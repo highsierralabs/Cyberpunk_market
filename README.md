@@ -180,5 +180,5 @@ The breakdown by agent and by stage, and how to read these figures, is in
 
 ## License
 
-No licence has been chosen for this repository yet. The six sound recordings keep their own
-public-domain status, given in [showcase/audio/CREDITS.md](showcase/audio/CREDITS.md).
+[MIT](LICENSE), for everything in this repository but the six sound recordings, which keep
+their own public-domain status, given in [showcase/audio/CREDITS.md](showcase/audio/CREDITS.md).
