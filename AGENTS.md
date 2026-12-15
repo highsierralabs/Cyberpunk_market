@@ -174,6 +174,36 @@ the orchestrator.
   `materials.screen` an opaque animated sprite screen.
 - Thresholds of the scene checks are in `plans/T00-foundation.md`, Decision log D9.
 
+### Observed in wave 1 (2026-12-14)
+
+- Emission under AgX turns pastel above about 2: flames hold their colour at 1.6 (orange) and
+  2.0 (blue) `[O: T02]`; a lit box face in the full neon colour reads pastel unless its
+  brightest channel is scaled to about 0.62; violet `#9b3cff` reads lavender at 1.8 to 2.0,
+  `#7a22ff` stays violet `[O: T06]`.
+- Building faces are nearly black under the atmosphere except where lit: lights of 25 to 45 W
+  0.3 m off the wall make the structure read; 2.5 W does nothing visible `[O: T01]`.
+- Point lights show as white discs in panes made of Transparent mixed with Glossy: set
+  `visible_glossy = False` on those lights (as well as `visible_transmission` behind
+  Principled glass) `[O: T01]`.
+- A test that reads `world_bounds` right after building must call
+  `bpy.context.view_layer.update()` first, or `matrix_world` is identity `[O: T01]`.
+- The Fresnel node's output is `Factor`; `ShaderNodeBsdfGlossy` still exists `[O: T01]`.
+- Geometry Nodes instancing from a render-hidden source mesh renders, and the depsgraph lists
+  each instance with the instancer as parent, which is what `parts-stalls` counts `[O: T03]`.
+- Shared meshes with per-object materials (`slot.link = "OBJECT"`) work at 5.2.2 `[O: T07]`.
+- `cpm_group` is `none` for a person in no group (`core.scene.tag` refuses an empty string):
+  a count of groups skips `none` and `queue` `[O: T07]`.
+- Tiles with black grout at a 4-texel pitch read as a QR code at a close still's distance;
+  grout a shade darker than the glaze reads as tiles `[O: T02]`.
+- A sprite sheet's 2,048-texel width makes a scrolling hologram step like an LED ticker
+  `[O: T06]`.
+- To use `tests/checks/checks_r5.py`'s helpers from a module test, put `tests/checks` on the
+  path and pop its registered checks first, or a second load raises "registered twice"
+  `[O: T04]`. An exact periodic path: `ends.traffic.path_keys` `[O: T04]`.
+- ffmpeg 9.0.2: `afir` with `dry=0` gives silence (an exact convolution needs
+  `dry=1:wet=1:gtype=none:irnorm=-1`); `alimiter` needs `level=0` and `latency=1` or it
+  auto-levels and delays `[O: T10]`.
+
 ### Carried over from the neighbour's build (each `[N]` until seen here)
 
 - A generated image whose pixels were never written does not pack: `pack()` does nothing,
