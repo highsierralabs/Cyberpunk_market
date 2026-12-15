@@ -322,6 +322,17 @@ the orchestrator.
   tolerance taken from the film under test; `release-sound` checks cooking by shot from the
   stems, without the mix's level model.
 - `check-task` prints each case's qualifications (a part not run in a one-module build).
+- After review round 1 (2026-12-15): `render --skip-existing` refuses a folder whose render record
+  differs in size, samples, the `.blend` (path, size, time) or the timeline's hash, and folders
+  rendered before that change are refused; `assemble` holds a missing frame only where the record
+  says `--every`, and `release-film` without `--preview` fails on any held frame. `release-file`
+  reads the saved resolution before it renders. The film ends at frame 1944
+  (`9 * (FILM_SHOT - FILM_DISSOLVE) + FILM_CLOSE`); `core.anim.FILM_FRAMES` (2160) is the count of
+  rendered clip frames, not the film's last frame.
+- Each wok is its own object (`food.<cooktop>_wok`, `cpm_prop=wok`), tossed 18 times a loop; its
+  cook's hand holds the left grip. Both modules take the phase from the cooktop's name with
+  `toss_phase(name) = zlib.crc32(name) / 2**32`, pinned by a test in each, so neither reads the
+  other's objects.
 - After T11 (2026-12-15) the hero stands at the mouth at eye level, 17 mm, and two of its
   margins are thin: `dark-with-accents` median 0.110 against 0.12 (a 24 mm framing measured
   0.123), and the rain seen from the hero 0.0033 against 0.0028. Measure any change to lights,
