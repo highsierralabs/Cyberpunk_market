@@ -115,6 +115,7 @@ idle in the waits below.
 - 22:01, wave 1 started: nine Opus 5.5 executors in parallel (T01 to T08, and T10's M1, the sound bed), each in its own folder, briefed to report by three hours of work
 - 22:25, T02 done; the orchestrator ran `check-task T02` (PASS 27.1 s, 443 objects, `food-stalls` 24 stalls, 26 cooktops, 39 flames), looked at its four close views, committed 5f6e816; two T00 fixes committed (eeb1312)
 - 22:27, T06 done; `check-task T06` PASS 31.5 s (764 objects, `neon-holo` 215 neon objects in 54 slots, 8 holograms animated); its holograms view looked at (saturated, reads as light); committed 3bc5819. Times written at 22:25 for T02 had been estimated as 22:35 and 22:36 and were corrected from the commits' own times
+- 22:29, T04 and T07 done; `check-task T04` PASS 22.6 s (10 moving vehicles, road to club 99.2 m), `check-task T07` PASS 37.1 s (135 people at their anchors, 26 cooks at their cooktops); the mouth view and the noodle bar view looked at; committed ebee70d, c7f84f9
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.

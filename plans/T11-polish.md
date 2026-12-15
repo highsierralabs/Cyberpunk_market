@@ -39,6 +39,13 @@ before the review round, alone, about an hour: a floor of 45 minutes of work, a 
 - P4 (orchestrator, 22:27, `.tmp/T06/final_holo_f200.png`) The dancer hologram reads pinkish
   white, nearly pastel, against the saturated signs; the two scrolling holograms step like an
   LED ticker (T06 Surprises 3).
+- P5 (orchestrator, 22:29, `.tmp/T04/atmos_mouth_f60.png`) The rain at the street end reads
+  heavy, a curtain of streaks, not the brief's light rain (atmos as it stood mid-wave: judge
+  again on the whole scene).
+- P6 (T07 report; `.tmp/T07/a_noodle.png`) A passer-by (`passer_02`) stands 0.8 m from the
+  `noodle_bar` still's rough camera and fills its right edge: T09 frames round it.
+- P7 (T04 report) The rough hero still shows the market sign's arch but not its lettering, and
+  no traffic (the street is below the frame): T09.
 
 ## 8. Progress
 
