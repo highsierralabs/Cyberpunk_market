@@ -214,6 +214,8 @@ Renders write only `renders/` and the release directory given; re-running replac
 
 - [x] 2026-12-15 04:21 (orchestrator, review round 1, finding 12) The stamp pattern in release-stills held a literal backspace where a word boundary was meant (written through a shell heredoc that turned the escape into the character), so a header with `Blender:Date 2026-12-15` or a camera stamp passed. The boundary is dropped. Synthetic headers in `.tmp/orch/meta/`: the Date and Camera stamps passed before and fail now; Cycles statistics alone, and a still rendered after the stamp fix, pass; a still of 00:28 still fails.
 
+- [x] 2026-12-15 04:45 (review round 1, finding 7) `release-file` reads the file's saved resolution and percentage before `release_file_check.py` changes them (`saved_render`) and requires 3840x2160 at 100%: a user renders at the file's own percentage, though `render_stills.py` forces 100%. A release-style file saved by `release_save.py` from a scratch build of HEAD, and a copy saved at 50% (a scratch script before `release_save.py`): HEAD's release-file passed the 50% copy; now FAIL "the file is saved to render at 3840x2160 at 50% (1920x1080), not 3840x2160 at 100%"; the 100% file PASS ("saved to render at 3840x2160 at 100%"). release-stills failed on both copies for want of a stills folder (none made). Run in scratch copies only; `docs/release/` not read.
+
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries

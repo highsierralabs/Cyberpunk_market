@@ -5,7 +5,9 @@
 // release-file: <dir>/cyberpunk_market.blend is under 95 MB (GitHub refuses files over 100
 //   MB); its bytes, decompressed, hold no home-folder path, account name or machine name of
 //   this machine (a hit is reported by kind and byte offset, never the text); a fresh Blender
-//   opens it without allowing scripts and finds every image packed with pixels, no image node
+//   opens it without allowing scripts and finds it saved to render at 3840x2160 at 100% (read
+//   before anything is changed: the user renders at the file's own size and percentage),
+//   every image packed with pixels, no image node
 //   without an image, no library, no external path, no script to run, no driver that needs
 //   Python, no module collection left out of the render; every still camera of the stills'
 //   list (cpm.shots.poses.STILL_ORDER) is there, the hero among them, at least seven; each
@@ -167,6 +169,15 @@ async function releaseFile() {
     return null;
   }
   issues.push(...res.issues);
+  // The render size the file was saved with, before release_file_check.py set its own: a user
+  // who opens the file and renders a still gets this (review round 1, finding 7).
+  const sv = res.saved_render;
+  const savedOk = !!sv && sv.res?.[0] === STILL_W && sv.res?.[1] === STILL_H && sv.percentage === 100;
+  if (!savedOk) {
+    issues.push(sv ? `the file is saved to render at ${sv.res[0]}x${sv.res[1]} at ${sv.percentage}% `
+      + `(${Math.round((sv.res[0] * sv.percentage) / 100)}x${Math.round((sv.res[1] * sv.percentage) / 100)}), not ${STILL_W}x${STILL_H} at 100%`
+      : 'the file\'s saved render size was not read');
+  }
   const missing = res.expected.filter((n) => !res.cameras.includes(n));
   if (missing.length) issues.push(`still camera${missing.length > 1 ? 's' : ''} missing: ${missing.join(', ')}`);
   if (!res.cameras.includes(HERO)) issues.push('no hero camera');
@@ -178,7 +189,8 @@ async function releaseFile() {
   if (res.device !== 'CUDA') quals.push(`rendered on ${res.device}`);
   if (res.scene_camera !== HERO) quals.push(`the file's camera is ${res.scene_camera ?? 'none'}, not the hero`);
   report('release-file', issues,
-    `${mb.toFixed(1)} MB${compressed ? ' compressed' : ''}, no identifying string; opened without scripts: ${res.images} images packed, ` +
+    `${mb.toFixed(1)} MB${compressed ? ' compressed' : ''}, no identifying string; saved to render at ${STILL_W}x${STILL_H} at 100%; ` +
+    `opened without scripts: ${res.images} images packed, ` +
     `${res.drivers} drivers all simple, no external path; ${res.cameras.length} still cameras (hero present), each renders, none black`, quals);
   return res;
 }

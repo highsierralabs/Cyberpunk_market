@@ -6,7 +6,8 @@
 Opened without allowing scripts, as a user would open the released file. Reports, as JSON:
 issues (an image not packed or without pixels, an image node without an image, a linked
 library, an external file path, a text registered to run on load, a driver that needs Python, a
-script Blender blocked on load, a module collection hidden from render), the still cameras
+script Blender blocked on load, a module collection hidden from render), the render size and
+percentage the file was saved with (read before this script changes them), the still cameras
 found (tagged cpm_shot) against the stills' list (`cpm.shots.poses.STILL_ORDER`), and each still
 camera rendered small at the file's frame: its mean and 99th-percentile luminance and the PNG's
 path (release-stills compares each still with these renders). The verdict is the Node side's.
@@ -125,12 +126,16 @@ def read_png(path):
 def main():
     opt = _args()
     t0 = time.time()
+    sc = bpy.context.scene
+    # The render size as saved, read before anything here changes it: the user renders the
+    # stills with the file's own resolution and percentage (review round 1, finding 7).
+    saved = {"res": [sc.render.resolution_x, sc.render.resolution_y], "percentage": sc.render.resolution_percentage}
     from cpm.core import render as crender
     from cpm.shots import poses
     issues, n_img, n_drv = file_issues()
-    sc = bpy.context.scene
     cams = {o["cpm_shot"]: o for o in bpy.data.objects if o.type == "CAMERA" and "cpm_shot" in o.keys()}
     res = {"file": os.path.basename(bpy.data.filepath), "issues": issues, "images": n_img, "drivers": n_drv,
+           "saved_render": saved, "still_res": list(poses.STILL_RES),
            "expected": list(poses.STILL_ORDER), "cameras": sorted(cams), "hero": poses.HERO,
            "scene_camera": sc.camera.get("cpm_shot") if sc.camera is not None else None,
            "frame": sc.frame_current, "renders": {}, "device": None}
