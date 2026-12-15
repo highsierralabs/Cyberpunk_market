@@ -75,7 +75,12 @@ if (b.outcome === 'pass') {
     outcome: !sc.cases.length ? 'fail' : (n('fail') ? 'fail' : 'pass'),
     note: sc.cases.length ? `${sc.cases.length} cases: ${n('pass')} pass, ${n('fail')} fail, ${n('skip')} skip` : (sc.error || 'did not run') };
   steps.push(sm); printMember(sm);
-  for (const c of sc.cases) printCase(c);
+  for (const c of sc.cases) {
+    printCase(c);
+    // A part a case did not run (a camera or a thing absent from one module's build) says so
+    // here, as the gate does under its verdict: a pass is not read as covering it.
+    for (const q of c.qualifications ?? []) console.log(`[check-task]          qualified: ${q}`);
+  }
 }
 
 const png = join(work, 'check.png');
