@@ -361,7 +361,7 @@ records why in the decision log (§9).
 | A5 | One frozen layout and one script module per part of the scene, each building into its own collection | §3 |
 | A6 | The film at 1920x1080, 24 fps; each still one 8 s shot with a slow camera move, joined by dissolves; the close a pull-back of about 6 s landing on the hero, then the hero held 10 s | answers |
 | A7 | Sound recordings CC0 or public domain first, CC BY only where nothing CC0 fits, credited; never share-alike, non-commercial, no-derivatives or login-only | answers |
-| A8 | Delivery: a private GitHub repository, pushed at milestones and at the release; nothing made public | answers |
+| A8 | Delivery: a private GitHub repository, pushed at milestones and at the release; nothing made public. After the release the operator made it public under the MIT licence (2026-12-15, D-14) | answers |
 | A9 | Full mode. Review: Codex Astra (`gpt-6.2-astra`), one round on the product and one confirmation of its repairs, with one more repair and confirmation held for a blocker; every pass counted. Ceiling: none named | answers |
 
 ## 8. Task decomposition
@@ -413,6 +413,7 @@ T12, after the last product change; T10 proves the whole pipeline on a preview f
 | D-11 | (2026-12-15, after the planted-fault pass) The gate's scene cases also read pictures where the promise is what is seen: the club sign, steam, parts, holograms and rain are each rendered hidden and shown, from one still camera, and must move the picture's mean luma; textures' equal-texel share, normal-changing modifiers, each still against its own camera's render, dissolves by frame offset and cooking by shot are parts of existing cases. No new case, gate about 160 s | Ten of twelve faults planted one on each output path, each leaving the state right and the picture or sound wrong, passed every case; the parts each failed on their fault and passed on 8f130ba. The thresholds are starting values (plans T00 D15 to D17, T09 D9, T10 6e) |
 | D-12 | (2026-12-15, DC-01, the operator's approval) R10 and section 1 name Node 24 beside Blender 5.2 and ffmpeg | The sound mix and the film's assembly run on Node 24, the tooling runtime this design chose (section 2, D-06), so "Blender 5.2 and ffmpeg alone" could not be met as worded; review round 1, finding 1 |
 | D-13 | (2026-12-15, v1.0.1, after the operator listened) The club is its recording's kick-forward opening under the club-end shots, with harmonics a small speaker plays, and the rain and murmur dip under it; `release-sound` reads the beat as heard (`club-beat`) | The operator could not hear the club's beat under the rain in v1.0.0, whose club layer was a sub-bass drone that passed every level check; approved by ear on a clip. Not a DC: R9 is unchanged (plans/T10-film.md, Decision log) |
+| D-14 | (2026-12-15, after v1.0.1, the operator's decision) The repository public under the MIT licence, its whole history included; the sound recordings keep their own status | The operator: "We'll do a MIT license and make it public". The history was scanned first (plans/T13-public-release.md) |
 
 ## 10. Open risks
 

@@ -24,6 +24,7 @@ run (RUN): only the orchestrator edits them, and their commits open with `RUN: `
 | [T10-film](T10-film.md) | The sound bed (M1, beside the wave), then the film's moves, render driver, assembly and check, proved on a preview film | T00; T09 |
 | [T11-polish](T11-polish.md) | Polish from the stills and the preview film, after the stranger's pass | T09, T10 |
 | [T12-release](T12-release.md) | The release renders (the `.blend`, the stills, the full film), README, BUILD.md, screenshots | T11, the review |
+| [T13-public-release](T13-public-release.md) | After the release: the MIT licence and the repository made public | T12 |
 
 Order: `T00 -> T01 .. T08 and T10 M1 (in parallel) -> T09 -> T10 M2.. (the preview film) ->
 stranger's pass -> T11 -> review round -> repairs -> confirmation -> T12`.

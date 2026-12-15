@@ -459,8 +459,9 @@ Never claim a check you did not run. A check proves only what it tested.
 - Branch `main`, direct commits. Subjects open with the plan's id (`T02: ` or `T02 M2: `) or
   `RUN: `; ASCII only, at most 72 characters; no AI attribution (the hook refuses it).
 - The orchestrator commits, by path, each finished unit; agents never write to git.
-- The remote is the private repository `highsierralabs/Cyberpunk_market`; the orchestrator
-  pushes at milestones and at the release. Nothing is made public. The `pre-push` hook (kit
+- The remote is `highsierralabs/Cyberpunk_market`, public under the MIT licence since
+  2026-12-15 (`plans/T13-public-release.md`): a push publishes. Commit and push only when the
+  operator asks. The `pre-push` hook (kit
   1.1) scans every tracked file, binary ones as bytes, for home paths, machine names and
   credentials.
 - Hooks: `git config core.hooksPath .githooks` in a fresh clone.

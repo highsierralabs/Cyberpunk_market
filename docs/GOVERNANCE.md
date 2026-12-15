@@ -17,8 +17,8 @@ task branches are pushed.
 | Tag scheme | `cyberpunk-market-design-<n>` for the approved design and each approved revision of it; `cyberpunk-market-vX.Y.Z` for releases. Annotated, never moved |
 | Line endings | LF-normalized (`* text=auto eol=lf`); Blender files, pictures, video and sound marked binary |
 | Gate command | `node scripts/gate.mjs` (built by T00), with `node scripts/plans-check.mjs --unowned` as its first member. Before T00 has built the gate: `node scripts/plans-check.mjs --unowned` alone. Until the stills' cameras (T09) and the film's move check (T10) exist, a milestone push relies on `node scripts/gate.mjs --allow-missing`, whose pass lists what is missing; from then on, the strict gate |
-| Who pushes, and when | The orchestrator, to the private repository `highsierralabs/Cyberpunk_market`, at milestones and at the release, as the operator approved in the opening answers (2026-12-14). Nothing else is pushed, and nothing is made public |
-| A push publishes | Treated as yes, so the tree stays fit to publish. Nothing is public |
+| Who pushes, and when | During the first build, the orchestrator, to `highsierralabs/Cyberpunk_market` (then private), at milestones and at the release, as the operator approved in the opening answers (2026-12-14). After the release: only when the operator asks |
+| A push publishes | Yes. The repository is public under the MIT licence since 2026-12-15, by the operator's decision (`plans/T13-public-release.md`); nothing deploys from it |
 | Gate-then-amend | Off |
 | Parallel work | Shared tree. Each plan's `owns` list is its set of paths; the orchestrator holds RUN's |
 
