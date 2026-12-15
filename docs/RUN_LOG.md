@@ -110,6 +110,8 @@ idle in the waits below.
 - 21:04, prototype rendered (10.2 s a 1080p frame, 91 s a 4K still); stack pinned
 - 21:11, design 1 committed (a10ca5c); `plans-check --unowned` OK, 13 plans. 21 active minutes
 - 21:19, design 1 approved. 21 active minutes (the approval wait below taken out); 7-day 30% at 20:51, next reading at T00
+- 21:22, T00 started (an Opus 5.5 executor); 21:23, the sound search reported (every layer has candidates, section 6a of T10)
+- 21:55, T00 reported done; the orchestrator ran the plan check, the core tests (66 pass), the gate with `--allow-missing` (PASS in 11.1 s, the nine modules listed as missing), `check-task T00` (PASS 14.0 s) and looked at the layout diagram and the massing view; committed 89468f2. The evidence contract written (13 obligations, all not run)
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.

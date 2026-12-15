@@ -29,18 +29,26 @@ node scripts/plans-check.mjs --unowned         # every plan parses; every file h
 ffmpeg -version ; ffprobe -version              # 9.0.2  [O]
 ```
 
-T00 creates these (as the neighbour's work `[N]`; not yet run here `[I]`):
+Built by T00; each run by the orchestrator on 2026-12-14 after T00 `[O]`:
 
 ```
-node scripts/gate.mjs                    # the gate (architecture.md §6)
-node scripts/gate.mjs --allow-missing    # passes with missing modules, listed as qualifications
+node scripts/gate.mjs                    # the gate (architecture.md §6); fails while a module is missing
+node scripts/gate.mjs --allow-missing    # passes with missing modules, listed as qualifications (11.1 s with none present)
 node scripts/check-task.mjs T02          # per-task check: compile, the module's tests, a build of core + the module,
                                          #   the checks that need only it, a preview .tmp/T02/check.png (look at it)
 node scripts/build.mjs [--only food] [--skip x] [--out build/x.blend]   # headless build -> build/cyberpunk_market.blend
-node scripts/harness.mjs --only food --view food --out .tmp/T02/food.png [--res 960x540] [--samples 32] [--atmos] [--frame N]
-node scripts/test.mjs --module core      # in-Blender unit tests; --module <m> for yours
+node scripts/harness.mjs --only food --view food --out .tmp/T02/food.png [--res 960x540] [--samples 32]
+        [--atmos] [--frame N] [--cam "x,y,z;tx,ty,tz;lens"] [--massing] [--ghosts] [--save x.blend]
+                                         # one module on the neutral stage; --massing draws the layout's boxes where
+                                         #   siblings' parts go, --ghosts grey building masses; --view top: the plan diagram
+node scripts/harness.mjs --only none --view top --out .tmp/x.png   # the whole layout as a diagram (4.5 s)
+node scripts/test.mjs --module core      # in-Blender unit tests (66 pass for core, 1.0 s); --module <m> for yours
 node scripts/gcg-evidence.mjs status     # the evidence harness (orchestrator only)
+cd src; python -c "from cpm.core import layout; layout.describe()"   # the market as a table (any Python)
 ```
+
+`--view` names (`core.layout.MODULE_VIEWS`): `atmos`, `buildings`, `ends`, `alley`, `food`,
+`parts`, `signs`, `people`, `test_wall`, `top`, and every still's name (`layout.STILLS`).
 
 T09 and T10 create the stills tools (`tools/`) and the film's driver (`showcase/showcase.mjs
 render | audio | assemble | check`); their plans give the arguments.
@@ -136,6 +144,35 @@ the orchestrator.
 | Principled BSDF `Transmission`, `Emission` | `Transmission Weight`, `Emission Color`, `Emission Strength` `[O]` |
 | `BLENDER_EEVEE_NEXT` | `BLENDER_EEVEE` `[N]` |
 | `CollectionObject.object` | No such attribute `[N]` |
+
+### The frozen contract's conventions (T00) `[O: T00]`
+
+- Headings are degrees counter-clockwise from +X: 0 faces the club, 90 north, 180 the street,
+  -90 south (not the neighbour's convention). `layout.yaw(heading, model_front)` turns a
+  model; a figure built facing -Y uses `model_front=-90`.
+- Stall slot boxes (`layout.Stall`): `back` (0 to 0.45 m from the face), `work` (0.45 to 1.3,
+  where the cook or merchant stands), `counter` (1.3 to 2.0 at the aisle, top at 0.95 m),
+  `awning`, `awning_edge`. Cooktops sit on the counter's middle line. Stools stand 0.4 m into
+  the aisle. `layout.obstacles()` and `walkable()` say what floor is free.
+- Tags (`core.scene.TAGS`, each docstring names the check that reads it): a stall's bodies
+  carry `cpm_stall=<slot name>` (for example `s01_wok`), not its kind; cooktops
+  `cpm_cooktop=<COOKTOPS name>`; stools `cpm_seat=<SEATS name>`; bins `cpm_bin=<slot>`; parts
+  `cpm_part=<kind>` (only objects' origins or an instancer's instances count: parts joined into
+  one mesh are not counted); a person's root object carries `cpm_person=<anchor>`, `cpm_role`
+  and `cpm_group`, at the anchor's floor point even when seated (`Anchor.seat_height`); steam is
+  one object per cooktop, `cpm_steam=<cooktop>`; neon `cpm_neon` with `cpm_slot=<slot>`;
+  holograms `cpm_hologram` with `cpm_slot`; the club `cpm_club=front|entrance|sign`; the road
+  `cpm_road`; vehicles `cpm_vehicle=<lane>`; props `cpm_prop=<kind>`; lights
+  `cpm_module_light=<what they light>`.
+- The market's sign over the mouth and the club's sign are `SIGN_SLOTS` (`market_sign`,
+  `club_sign`) filled by `ends`; the other 54 sign slots are `signs`'.
+- Under AgX, brighter neon lowers the share of bright saturated pixels: neon at strength 30
+  flooded the walls (median luminance 0.216); 1.5 with full hologram sprites passed
+  `dark-with-accents` (share 1.5%, median 0.027). Keep sign emission about 1.5 to 3 and get the
+  glow from bloom (toy scene, T00 Surprises).
+- `materials.steam` makes a moving card snapped to texels (`texels=0` for a smooth one);
+  `materials.screen` an opaque animated sprite screen.
+- Thresholds of the scene checks are in `plans/T00-foundation.md`, Decision log D9.
 
 ### Carried over from the neighbour's build (each `[N]` until seen here)
 

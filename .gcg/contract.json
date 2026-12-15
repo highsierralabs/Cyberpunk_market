@@ -1,0 +1,130 @@
+{
+  "schema": "gcg-contract/1",
+  "requirements": { "source": "architecture.md" },
+  "inputs": {
+    "code": {
+      "include": ["src/**", "scripts/**", "tests/**", "tools/**", "showcase/**", "plans/**", "stack.json"],
+      "exclude": ["scripts/gcg-evidence.mjs", "**/__pycache__/**"]
+    },
+    "release": {
+      "include": ["tools/**", "tests/**", "scripts/lib/**", "stack.json", "docs/release/**"],
+      "exclude": ["**/__pycache__/**", "docs/release/*.mp4"]
+    },
+    "film": {
+      "include": ["showcase/**", "scripts/lib/**", "stack.json", "docs/release/**"],
+      "exclude": ["**/__pycache__/**"]
+    }
+  },
+  "checks": {
+    "gate": {
+      "adapter": "result",
+      "run": ["node", "scripts/gate.mjs"],
+      "cwd": ".",
+      "timeout_s": 900,
+      "inputs": ["code"],
+      "subject": "source",
+      "requested": { "device": "CUDA" },
+      "policy": {
+        "required_cases": [
+          "plans-check", "py-compile", "unit-tests", "build", "modules-present", "scene-checks",
+          "moves-through-stills",
+          "file-reopens", "cameras-render", "alley-frame", "food-stalls", "parts-stalls",
+          "people-placed", "neon-holo", "rain-and-fog", "dark-with-accents",
+          "pixel-textures", "low-poly", "rebuild-from-source"
+        ]
+      }
+    },
+    "release-check": {
+      "adapter": "result",
+      "run": ["node", "tools/release-check.mjs", "docs/release"],
+      "cwd": ".",
+      "timeout_s": 1800,
+      "inputs": ["release"],
+      "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market.blend",
+      "requested": { "device": "CUDA" },
+      "policy": {
+        "required_cases": ["release-file", "release-stills"]
+      }
+    },
+    "film-check": {
+      "adapter": "result",
+      "run": ["node", "showcase/showcase.mjs", "check", "docs/release/cyberpunk_market_showcase.mp4"],
+      "cwd": ".",
+      "timeout_s": 1800,
+      "inputs": ["film"],
+      "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market_showcase.mp4",
+      "policy": {
+        "required_cases": ["release-film", "release-sound", "sound-credits"]
+      }
+    }
+  },
+  "obligations": {
+    "gate-green": {
+      "requirement": null, "owner": "orchestrator", "evidence": "check", "check": "gate",
+      "subject": "source"
+    },
+    "r1-opens-renders": {
+      "requirement": "R1", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["file-reopens", "cameras-render"], "subject": "source"
+    },
+    "r2-alley": {
+      "requirement": "R2", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["alley-frame"], "subject": "source"
+    },
+    "r3-stalls": {
+      "requirement": "R3", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["food-stalls", "parts-stalls"], "subject": "source"
+    },
+    "r4-people": {
+      "requirement": "R4", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["people-placed"], "subject": "source"
+    },
+    "r5-night": {
+      "requirement": "R5", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["neon-holo", "rain-and-fog", "dark-with-accents"], "subject": "source"
+    },
+    "r6-pixel-lowpoly": {
+      "requirement": "R6", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["pixel-textures", "low-poly"], "subject": "source"
+    },
+    "r8-moves": {
+      "requirement": "R8", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["moves-through-stills"], "subject": "source"
+    },
+    "r10-rebuildable": {
+      "requirement": "R10", "owner": "operator", "evidence": "check", "check": "gate",
+      "cases": ["rebuild-from-source"], "subject": "source"
+    },
+    "r1-release-file": {
+      "requirement": "R1", "owner": "operator", "evidence": "check", "check": "release-check",
+      "cases": ["release-file"], "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market.blend"
+    },
+    "r7-stills": {
+      "requirement": "R7", "owner": "operator", "evidence": "check", "check": "release-check",
+      "cases": ["release-stills"], "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market.blend"
+    },
+    "r8-film": {
+      "requirement": "R8", "owner": "operator", "evidence": "check", "check": "film-check",
+      "cases": ["release-film"], "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market_showcase.mp4"
+    },
+    "r9-sound": {
+      "requirement": "R9", "owner": "operator", "evidence": "check", "check": "film-check",
+      "cases": ["release-sound", "sound-credits"], "subject": "artifact",
+      "artifact": "docs/release/cyberpunk_market_showcase.mp4"
+    }
+  },
+  "boundaries": {
+    "release": {
+      "requires": [
+        "gate-green", "r1-opens-renders", "r2-alley", "r3-stalls", "r4-people", "r5-night",
+        "r6-pixel-lowpoly", "r8-moves", "r10-rebuildable",
+        "r1-release-file", "r7-stills", "r8-film", "r9-sound"
+      ]
+    }
+  }
+}
