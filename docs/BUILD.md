@@ -55,10 +55,11 @@ stills 1,587 s (mouth 163.7 s, wok 145.4, noodle_bar 163.4, grill_smoke 182.0, h
 161.7, parts_bins 156.5, screens 133.1, groups 163.7, club 144.9, hero 169.1), each 1.2 to
 1.9 MB.
 
-The film was rendered from the same source by `showcase.mjs render` (13.6 to 15.5 s a frame
-over its first frames), mixed by `audio` from the timeline that render wrote, and assembled
-into `docs/release/`. <!-- confirm from the film: render start and end, total time, the
-assembly's size and time --> The released files are kept in this repository, which is
+The film was rendered from the released `.blend` by `showcase.mjs render`: 2,160 frames at
+1920x1080 and 32 samples from 05:21 to 13:29, 8 h 7 min, about 13.5 s a frame (no other
+Blender ran meanwhile). `audio` mixed the sound from the timeline that render wrote in 7.5 s,
+and `assemble` made the film in 33.5 s: 1,944 frames, 81.00 s, 91.92 MB, into
+`docs/release/`. The released files are kept in this repository, which is
 private; nothing is published anywhere else.
 
 **The film's timeline.** Ten shots in the stills' order. Each of the first nine is 192 frames
@@ -150,7 +151,9 @@ the file and none other, each 3840x2160 and at most 12 MB, none black, all diffe
 render stamp or path in its header, and each nearer its own camera's render from the file
 than any other camera's and within 8% of its mean luma. On the release (05:20, 2026-12-15) it
 passed 2 of 2: 681 images packed, no driver, the hero the scene camera; ten stills, each
-nearest its own camera by a factor of at least 3.29 and at most 4.4% off its luma.
+nearest its own camera by a factor of at least 3.29 and at most 4.4% off its luma. Run again
+through the evidence runner on the committed files (13:37, receipt
+`20261215T213731810Z-release-check-82c44c`) with the same figures, in 34.4 s.
 
 **The film check** (`node showcase/showcase.mjs check`) has three cases. `release-film`, in
 seven parts: the stream (H.264 High `yuv420p` with BT.709 tags, 1920x1080, 24 fps, the
@@ -165,11 +168,15 @@ each of the five layers present under every shot and following the mix's plan, t
 louder on the street-end shots than the club's and the club the other way, cooking louder by
 the cooktops than at the club end (measured from the stems alone, not from the mix's own
 level model), the club's low end present. `sound-credits`: every recording credited with an allowed licence, a source page and
-a matching checksum. On the release film: <!-- confirm from the film: the check's result,
-receipt, loudness, true peak, size --> On the 960x540 preview film it passed 3 of 3, the
-last time after the review's repairs (04:47). Its sound, measured at 02:41: -19.20 LUFS and
--3.30 dBTP in the film; traffic 18.6 dB louder on the street-end shots on average, the club
-16.5 dB louder at its end.
+a matching checksum. On the release film (13:38 on 2026-12-15, receipt
+`20261215T213806915Z-film-check-697bdc`, the evidence runner's) it passed 3 of 3 with every
+part: 1,944 frames, 81.00 s, 91.92 MB, H.264 High 1920x1080; every one of the 2,160 rendered
+frames used, none held; offset 0 the best match in 48 of 48 places (the nearest other offset
+1.19 times as far); dissolve frames within 0.0111 to 0.0134 of their cross-fades (limit
+0.03); the hold's frame-to-frame change at most 0.0172; -19.20 LUFS and -3.30 dBTP; traffic
+18.3 dB louder on the street-end shots on average and the club 16.4 dB louder at its end;
+cooking 6.4 dB louder by the cooktops. On the 960x540 preview film it had passed 3 of 3, the
+last time after the review's repairs (04:47).
 
 **What the checks read.** Five kinds of thing. The scene's data in a saved file (the state
 checks): they show that the parts are there, tagged, placed, packed and animated, not how
@@ -179,8 +186,9 @@ stills, the film's decoded frames): they show that something of the right kind i
 and in place, measured against a margin, not that it is beautiful. The release files' bytes,
 sizes, dimensions, durations and streams, read by ffprobe. The sound, measured by ffmpeg as
 levels and loudness, never heard. And a person's eyes, below; those have no receipt. The
-evidence runner's receipts for the gate and release runs are in `docs/verification/`.
-<!-- orchestrator: the receipts are added at the closeout -->
+evidence runner's receipts for the gate, release and film runs, with the release assessment
+that lists them, are in
+[`docs/verification/cyberpunk-market-v1.0.0/`](verification/cyberpunk-market-v1.0.0/).
 
 **Machine.** Windows 10, one NVIDIA RTX 4070 SUPER with 12 GB, CUDA; Blender 5.2.2 LTS only.
 Every time on this page was taken on that machine. Several agents shared the GPU during the
@@ -222,7 +230,12 @@ writer of this page looked at the ten released stills at 1280 pixels wide and at
 README pictures at 1920: the wok's back wall reads as a block pattern at the top left, the
 club still is mostly magenta, and faint octagonal outlines of the club's speaker rings still
 show at floor level by its door. The full film watched through and its dissolves read frame by
-frame: <!-- confirm from the film: the orchestrator's look at the release film --> Seen and
+frame: the orchestrating agent read each of the nine dissolves as six frames from 24 before
+its start to 30 after, every shot at its middle, the pull-back and the hold every 30 to 80
+frames, and a hold frame and a dissolve frame at full size (13:31). Each dissolve is a plain
+cross-fade between two different subjects, with no subject doubled; the close opens on the
+noodle-bowl hologram, pulls back over the HOTEL sign and the awnings to the hero, and holds
+it with only the rain and the people moving before the fade. Seen and
 left on purpose (T11's list): the YAKI sign over the grill stall mostly hidden behind the
 stall's own awning; the hooded passer-by in the grill still's foreground, part of its
 composition; and three matters of taste for the operator, below. The operator's look at the
@@ -288,9 +301,11 @@ blocker; the reserve round was not used, and the product did not change after it
 - **The sound has not been heard** by anyone working on the build; it was chosen by its
   pages' descriptions and checked by measurement.
 - **The pixel look blurs in the film**: at 1080p, texels smaller than a few screen pixels are
-  softened by the compression. The encoder's 9 Mb/s cap is expected to bind on the rain-heavy
-  shots, coding them below the quality the encoder would otherwise choose (seen on an
-  upscaled preview, not measured on the release film). <!-- confirm from the film -->
+  softened by the compression. The encoder's 9 Mb/s cap (it keeps the film under 95 MB)
+  binds, coding most shots below the quality the encoder would otherwise choose. Measured on
+  the release film: 8.88 Mb/s of video overall, nine of the ten shots at 8.0 to 10.1 Mb/s; the
+  mouth shot encoded alone at the same quality setting without the cap asks 15.8 Mb/s, and
+  the lightest, screens, 7.8 (6.2 in the film). Not compared by eye against an uncapped copy.
 - **Two thin margins at the hero.** `dark-with-accents` measures a median luminance of 0.110
   against its limit of 0.12 (a wider 24 mm framing measured 0.123), and the rain seen from the
   hero camera moves the picture's mean luma by 0.0033 against a floor of 0.0028. More light,

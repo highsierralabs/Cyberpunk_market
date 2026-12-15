@@ -1,7 +1,7 @@
 ---
 id: T12-release
 title: Release - the release files, the README and the build page
-status: in-progress
+status: done
 depends_on: [T11]
 owns: [plans/T12-release.md, README.md, docs/BUILD.md, docs/screenshots/**, docs/release/**]
 reads: [architecture.md, AGENTS.md, tools/**, showcase/**, src/cpm/shots/**]
@@ -91,11 +91,17 @@ frames written (`--skip-existing`). Pages are rewritten in place.
 ## 8. Progress
 
 - [x] 2026-12-15 Plan written by the orchestrator, before the task starts.
-- [ ] 2026-12-15 04:12 M1 started by the orchestrator (`node tools/release-build.mjs docs/release`, log `.tmp/orch/release_build.log`), at the same time as review round 1 was sent; M2 follows it. See the Decision log.
+- [x] 2026-12-15 04:12 M1 started by the orchestrator (`node tools/release-build.mjs docs/release`, log `.tmp/orch/release_build.log`), at the same time as review round 1 was sent; M2 follows it. See the Decision log. Done 04:40 as a trial (release-check PASS); executor A's repairs then changed what the stills show, so M1 ran again.
+- [x] 04:53:49 to 05:20:37 M1 again on the repaired scene (after the strict gate's receipt `20261215T125049703Z-gate-9c4f81`): the packed `.blend` (14.2 MB) and ten 4K stills, 133 to 182 s each. `release-check` PASS 2 of 2 (the saved 3840x2160 at 100%; each still nearest its own camera by at least 3.29x, luma at most 4.4% off). The stills looked at as a sheet in film order and the wok at full size in a crop.
 - [x] 2026-12-15 05:21 M3 started (one executor), the film rendering beside it; no Blender run by M3.
 - [x] 05:24 M3 `docs/screenshots/`: seven of the ten released stills, `hero` (the lead), `mouth`, `wok`, `noodle_bar`, `holograms`, `parts_bins`, `club` (both ends, cooking, a food bar, the overhead, the parts merchants), reduced by ffmpeg to 1920x1080 (Lanczos, `-q:v 2`, `-map_metadata -1`, bitexact flags), 227 to 441 KB each. Header check (`tools/release-check.mjs` `stampIn`'s patterns over each header, and the machine's name, the account name and the home folder over each whole file, a scratch script): no hit; each header holds only the JFIF, quantisation, Huffman and frame segments. The ten released stills looked at at 1280 wide and the seven pictures at 1920 wide; alt text written from what was seen.
 - [x] 05:32 M3 `README.md` and `docs/BUILD.md` written from the skill's two templates. Figures from: the gate receipt `20261215T125049703Z-gate-9c4f81` (counts and measures), `docs/release/release-build.json` (times, sizes), release-file's result of 05:20 (681 images, saved resolution, cameras), the run log, the plans' Outcomes, Surprises and Decision logs (T00 to T11), `showcase/audio/CREDITS.md`, `src/cpm/core/anim.py`, `src/cpm/shots/poses.py`, and the two review triages. DC-01 was settled before the pages were finished (R10 names Node 24): the rebuild line states it plainly, with no marker. The film's figures are written from the design and T10 and marked `<!-- confirm from the film -->` (4 in the README, 4 in BUILD.md); the moving picture's place is marked for M4; the receipts' folder `docs/verification/` is named as text, not linked, with a note for the orchestrator. Build cost sections hold "Filled in at the closeout."
 - [x] 05:33 M3 checks: every relative link and picture path in both pages resolves (scratch script: 22 checked, 0 bad, one `#known-limits` fragment matched to its heading; 6 external source pages not fetched). Private strings over `README.md`, `docs/BUILD.md` and this plan: no hit (the only pattern hits were the six public source-page URLs of the recordings, from `CREDITS.md`).
+- [x] 05:21:18 to 13:29:54 M2 (orchestrator, one background command): `render` from the released `.blend` into an empty `renders/film/` (2,160 frames, 1920x1080, 32 samples, done 13:28:52: 8 h 7 min, about 13.5 s a frame, no other Blender running), `audio` (7.5 s), `assemble --out docs/release/cyberpunk_market_showcase.mp4` (33.5 s; 1,944 frames, 81.00 s, 91.92 MB, under the 95 MB target), `check` CHECK PASS 3/3. Recorded in T10's Progress; the film watched there (13:31).
+- [x] 13:37 M2 committed (cb7593b, 13:37:26): `docs/release/` (the `.blend`, the ten stills and `render-stills.json`, `release-build.json`, the film; not the ignored `.blend1`), after a scan of the film, the records, the stills, the screenshots and both pages for the machine's name, the account name and the home folder (38 files, no hit; the film's container tags only the encoder).
+- [x] 13:36 M4 (orchestrator) `docs/screenshots/showcase_excerpt.webp`: the film's 0:55 to 1:15 (the end of groups, the club, the pull-back, the first 5 s of the hold), ffmpeg `libwebp_anim` at 960x540, 12 fps, quality 55, no sound, no metadata. Read back: 240 frames, 19,999 ms in all (83 and 84 ms each, read from the ANMF chunks: Pillow reports 0), loop forever, 7,114,488 bytes (at most 10 MB), only the VP8X chunk besides the frames. Frames 30 (the club) and 200 (the hero) looked at: clean. Its line in the README's How to use it, with the times it covers.
+- [x] 13:37 to 13:39 The film's markers filled from the film and its check: the README (the film linked, 91.9 MB, the shot list and the hold confirmed against `showcase/timeline.json`'s kinds and its hold 1681-1920 and fade 1921-1944) and BUILD.md (render and assembly times; the film check's receipt and figures; the orchestrator's look; the 9 Mb/s cap measured on the release film: 8.88 Mb/s overall, nine shots 8.0 to 10.1, the mouth asks 15.8 uncapped at CRF 18). No `<!--` left in either page.
+- [x] 13:37 to 13:38 Through the evidence runner on the committed files: `release-check` pass (receipt `20261215T213731810Z-release-check-82c44c`, 34.4 s), `film-check` pass (receipt `20261215T213806915Z-film-check-697bdc`). Links: 25 relative links in both pages, 24 resolve; the one left is `docs/verification/cyberpunk-market-v1.0.0/`, which the closeout creates (checked again there).
 
 Failed repairs to any behaviour: 0.
 
@@ -111,3 +117,19 @@ Failed repairs to any behaviour: 0.
 | 2026-12-15 04:12 (orchestrator) | M1 and M2 start while review round 1 runs, not after the last repair (section 2 said after). After the repairs: if no repair touches `src/**`, `showcase/moves.py`, `showcase/render_showcase.py` or the mix, the files stand; a repair that changes what a still or a shot shows means building the release again and rendering again the shots it changes, before the release checks run on the final files | The film is about 9 hours of rendering, the run's longest step; the review reads code and needs no GPU. Started now, the film is ready about when the confirmation is, instead of 9 hours after it. A wasted render costs only machine time |
 
 ## 12. Outcomes and retrospective
+
+Done 2026-12-15. Released in `docs/release/`: the packed `.blend` (14.2 MB, opens without
+scripts, 681 images packed), ten 4K stills, and the 81 s showcase film with its sound
+(91.92 MB). The README leads with the hero still and a 20 s moving excerpt of the film;
+BUILD.md holds the stack, the commands, what was checked and what was not, and every known
+limit. `release-check` and `film-check` pass through the evidence runner on the committed
+files.
+
+What worked: starting the release build and the 8-hour film render beside review round 1
+(Decision log) put the film's end at 13:29 instead of about 22:00; M1's trial run cost
+only machine time. The pages were written while the film rendered, with markers where
+only the film could say, and filled from the film and its check.
+
+Not verified: the film on any player but ffmpeg's; the sound by ear; the WebP in a browser
+(read back by its chunks and Pillow only); the pages as GitHub renders them. The build
+cost is written at the closeout, by the orchestrator.

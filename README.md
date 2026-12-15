@@ -1,8 +1,8 @@
 # Cyberpunk Market
 
 **Open [`docs/release/cyberpunk_market.blend`](docs/release/cyberpunk_market.blend) in
-Blender 5.2, pick a camera, render. Or play the film, `docs/release/cyberpunk_market_showcase.mp4`.**
-<!-- confirm from the film: the film's file name and place; make it a link once it exists -->
+Blender 5.2, pick a camera, render. Or play the film,
+[`docs/release/cyberpunk_market_showcase.mp4`](docs/release/cyberpunk_market_showcase.mp4).**
 The ten 4K stills are beside them in [`docs/release/stills/`](docs/release/stills/).
 
 A rainy night market in an alley a city block long, squeezed between two tall buildings.
@@ -53,14 +53,17 @@ scripts in this repository.
 - **The showcase film:** the stills in order, each one an 8 s shot with a slow camera move
   through its framing, joined by 1 s dissolves; the last shot pulls back for about 6 s to
   land on the hero and holds it for 10 s. 81 s at 1920x1080 and 24 fps, with one continuous
-  sound bed under it. <!-- confirm from the film -->
+  sound bed under it.
 - **Made again from scripts:** the scripts in `src/` build the whole file from an empty
   scene in about 15 seconds, and others render the stills and the film and mix the sound.
   Nothing in it is downloaded but the six sound recordings, credited below.
 
 ## How to use it
 
-<!-- M4: the moving picture (an excerpt of the release film) and its line go here. -->
+![Twenty seconds of the film: a group at a standing table dissolves to the club's entrance, which dissolves to the noodle-bowl hologram; the camera pulls back down the alley over the stalls to the hero and holds](docs/screenshots/showcase_excerpt.webp)
+
+*Twenty seconds of the film, 0:55 to 1:15: the club, the pull-back to the hero and the start
+of its hold. Without sound, at 12 frames a second (the film is 24).*
 
 **Open and render.** Open `docs/release/cyberpunk_market.blend` in Blender 5.2. Nothing needs
 to be allowed: the file runs no Python and every texture is packed inside it. It opens on the
@@ -94,7 +97,7 @@ toss their woks, traffic crosses the street end and the crowd makes its small mo
 **The film**, `docs/release/cyberpunk_market_showcase.mp4`: 81 seconds, 1920x1080 at 24 fps,
 H.264 with AAC stereo sound. Nine 8 s shots joined by 1 s dissolves, each a slow push, orbit,
 crane or pan through its still, then a pull-back of about 6 s from the noodle-bowl hologram
-to the hero, held for 10 s before a 1 s fade. <!-- confirm from the film -->
+to the hero, held for 10 s before a 1 s fade.
 
 **The released files**, in `docs/release/`:
 
@@ -102,7 +105,7 @@ to the hero, held for 10 s before a 1 s fade. <!-- confirm from the film -->
 |---|---|
 | `cyberpunk_market.blend` | The scene, 14.2 MB, saved compressed, every texture packed |
 | `stills/<camera>.jpg` | The ten stills, 3840x2160 JPEG, 1.2 to 1.9 MB each |
-| `cyberpunk_market_showcase.mp4` | The film with its sound, <!-- confirm from the film --> MB |
+| `cyberpunk_market_showcase.mp4` | The film with its sound, 91.9 MB |
 
 **To make it all again** the scripts need Blender 5.2, ffmpeg and Node 24; the commands are
 in [docs/BUILD.md](docs/BUILD.md).
