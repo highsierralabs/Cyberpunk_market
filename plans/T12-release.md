@@ -103,6 +103,12 @@ frames written (`--skip-existing`). Pages are rewritten in place.
 - [x] 13:37 to 13:39 The film's markers filled from the film and its check: the README (the film linked, 91.9 MB, the shot list and the hold confirmed against `showcase/timeline.json`'s kinds and its hold 1681-1920 and fade 1921-1944) and BUILD.md (render and assembly times; the film check's receipt and figures; the orchestrator's look; the 9 Mb/s cap measured on the release film: 8.88 Mb/s overall, nine shots 8.0 to 10.1, the mouth asks 15.8 uncapped at CRF 18). No `<!--` left in either page.
 - [x] 13:37 to 13:38 Through the evidence runner on the committed files: `release-check` pass (receipt `20261215T213731810Z-release-check-82c44c`, 34.4 s), `film-check` pass (receipt `20261215T213806915Z-film-check-697bdc`). Links: 25 relative links in both pages, 24 resolve; the one left is `docs/verification/cyberpunk-market-v1.0.0/`, which the closeout creates (checked again there).
 
+- [x] 2026-12-15, v1.0.1 (after the operator's listen; T10 has the sound): the film in
+  `docs/release/` re-assembled from the frames already rendered with the new sound bed (91.94 MB,
+  CHECK PASS 3/3); the README's sound section and good-to-know and BUILD.md's sound bed, film
+  check, not-verified and known limits updated to say what the operator heard and what changed.
+  14:37 T12 done again.
+
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries

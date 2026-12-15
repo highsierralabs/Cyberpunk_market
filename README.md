@@ -115,7 +115,8 @@ in [docs/BUILD.md](docs/BUILD.md).
 The film's sound is one bed of five layers: light rain, the murmur of a crowd, food cooking,
 traffic from the street end and a synthwave track heard as a club through its walls. Each
 layer grows louder or softer with where the camera is along the alley: the traffic near the
-mouth, the club at its end of the alley, the cooking by the cooktops. Six recordings make it, all in
+mouth; the club at its end of the alley, where its kick thumps through the walls and the rain
+and the crowd drop a little under it; the cooking by the cooktops. Six recordings make it, all in
 the public domain; each is credited here anyway. Where each came from, how it was cut and
 the licence words read on its page are in
 [showcase/audio/CREDITS.md](showcase/audio/CREDITS.md).
@@ -129,8 +130,11 @@ the licence words read on its page are in
 | Traffic | ["Urban Street on a Rainy Afternoon"](https://commons.wikimedia.org/wiki/File:Urban_Street_on_a_Rainy_Afternoon.flac) | Extemporalist | CC0 1.0 |
 | Club | ["Slampe - Synthwave House"](https://opengameart.org/node/128636) | Fupi | CC0 1.0 |
 
-Nobody working on this build could listen: the recordings were chosen by their pages'
-descriptions and by measurement, and the mix was checked by measurement alone.
+Only the operator has listened. On version 1.0.0 the sound was "generally okay", but the
+club's thump was lost under the rain; version 1.0.1 (2026-12-15) brought the club's beat
+forward, and the operator approved it by ear on a clip of the club's end. The recordings were
+chosen by their pages' descriptions and by measurement, and the rest of the mix was checked by
+measurement.
 
 ## Good to know
 
@@ -140,7 +144,8 @@ descriptions and by measurement, and the mix was checked by measurement alone.
   one it renders on the CPU; how long that takes was not measured.
 - It was built and rendered only with Blender 5.2.2 LTS on one Windows machine with one RTX
   4070 SUPER. During the build it was opened only by scripts, not in Blender's own window.
-- The sound has not been heard by anyone working on the build.
+- The sound has had one listener: the whole of version 1.0.0, and a 28 s clip of version
+  1.0.1 at the club's end.
 - In the film, video compression softens the pixel look: texels smaller than a few screen
   pixels blur.
 - Every known limit is listed in [docs/BUILD.md](docs/BUILD.md#known-limits).

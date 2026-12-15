@@ -75,12 +75,19 @@ its opening, its still and its dissolve.
 
 **The sound bed.** Five layers from six recordings (credited in
 [showcase/audio/CREDITS.md](../showcase/audio/CREDITS.md)): rain and the crowd's murmur at a
-steady level; cooking at the loudest nearby cooktop by its kind, falling off over about 2 m;
+steady level, dipping under the club near its end (4.9 dB on the club shot, 3.3 on the groups
+shot, under 1.5 elsewhere: 11 dB times the club's level as a gain); cooking at the loudest nearby cooktop by its kind, falling off over about 2 m;
 traffic falling off with distance from the street end and the club with distance from the
 club's end, over about 6 m, each with a floor so it is faintly present everywhere. The levels that
 move follow the render's own camera position frame by frame, and change in decibels straight
-across a dissolve. The club is low-passed at 220 Hz and put through a room made here
-from seeded noise, as if heard through walls. The mix is levelled to -19 LUFS with a true
+across a dissolve. The club's recording repeats every 158 beats (83.057 s at 114.14 a
+minute) with a 0.9 s crossfade, so that its kick-forward opening plays under the groups and
+club shots; its sections are evened over about 5 s, a soft clip gives the kick harmonics a
+small speaker can play, and it is low-passed at 300 Hz (24 dB an octave) and put through a
+room made here from seeded noise, as if heard through walls. That is version 1.0.1: in 1.0.0
+the club was low-passed at 220 Hz (36 dB an octave) and played the song's dense middle
+under the club's shots, a sub-bass drone that measured louder than the rain and that the
+operator could not hear as a beat. The mix is levelled to -19 LUFS with a true
 peak at most -1 dBTP.
 
 ### The parts of the code
@@ -162,12 +169,14 @@ held; each shot's still frame lit and different from the next; each dissolve's f
 frames inside each shot, best matched by the shots' own frames at offset 0 among -3 to +3;
 every dissolve frame within 0.03 of its cross-fade; no double image of one subject framed
 twice; the 10 s hold free of jumps and drift, and the pull-back moving. `release-sound`, in
-eleven parts: AAC stereo the film's length, loudness and true peak within target, no silence
+twelve parts: AAC stereo the film's length, loudness and true peak within target, no silence
 between the fades, the stems mixed from this timeline and matching the film second by second,
 each of the five layers present under every shot and following the mix's plan, traffic
 louder on the street-end shots than the club's and the club the other way, cooking louder by
 the cooktops than at the club end (measured from the stems alone, not from the mix's own
-level model), the club's low end present. `sound-credits`: every recording credited with an allowed licence, a source page and
+level model), the club's low end present, and (since version 1.0.1) the club's beat heard on
+the club-end shots: at least 25% of the film sound's swings at the beat, and the club within
+8 dB of the whole sound at 250-500 Hz, a band small speakers play. `sound-credits`: every recording credited with an allowed licence, a source page and
 a matching checksum. On the release film (13:38 on 2026-12-15, receipt
 `20261215T213806915Z-film-check-697bdc`, the evidence runner's) it passed 3 of 3 with every
 part: 1,944 frames, 81.00 s, 91.92 MB, H.264 High 1920x1080; every one of the 2,160 rendered
@@ -176,7 +185,14 @@ frames used, none held; offset 0 the best match in 48 of 48 places (the nearest 
 0.03); the hold's frame-to-frame change at most 0.0172; -19.20 LUFS and -3.30 dBTP; traffic
 18.3 dB louder on the street-end shots on average and the club 16.4 dB louder at its end;
 cooking 6.4 dB louder by the cooktops. On the 960x540 preview film it had passed 3 of 3, the
-last time after the review's repairs (04:47).
+last time after the review's repairs (04:47). On version 1.0.1's film (14:41 on 2026-12-15,
+receipt `20261215T224132130Z-film-check-173d0e`) it passed 3 of 3, `release-sound` with twelve
+parts: the picture's figures as above, 91.94 MB; -19.20 LUFS and -2.00 dBTP; traffic 18.3 dB
+louder on the street-end shots; the club 9.9 dB louder at its end on average and 7.4 shot for
+shot (16.4 and 12.2 in 1.0.0: the club is louder everywhere now); cooking 6.4 dB louder by the
+cooktops; the club's beat (113.9 a minute) 38.0% and 38.7% of the sound's swings on the groups
+and club shots, the club 3.1 and 1.3 dB under the whole at 250-500 Hz. On 1.0.0's film
+`club-beat` fails: 3.0% and 9.1%, 16.8 and 12.5 dB.
 
 **What the checks read.** Five kinds of thing. The scene's data in a saved file (the state
 checks): they show that the parts are there, tagged, placed, packed and animated, not how
@@ -188,7 +204,10 @@ sizes, dimensions, durations and streams, read by ffprobe. The sound, measured b
 levels and loudness, never heard. And a person's eyes, below; those have no receipt. The
 evidence runner's receipts for the gate, release and film runs, with the release assessment
 that lists them, are in
-[`docs/verification/cyberpunk-market-v1.0.0/`](verification/cyberpunk-market-v1.0.0/).
+[`docs/verification/cyberpunk-market-v1.0.0/`](verification/cyberpunk-market-v1.0.0/); version
+1.0.1's (the gate 19 of 19 in 148.7 s, the release check 2 of 2, the film check 3 of 3, run
+14:38 to 14:41 on 2026-12-15) in
+[`docs/verification/cyberpunk-market-v1.0.1/`](verification/cyberpunk-market-v1.0.1/).
 
 **Machine.** Windows 10, one NVIDIA RTX 4070 SUPER with 12 GB, CUDA; Blender 5.2.2 LTS only.
 Every time on this page was taken on that machine. Several agents shared the GPU during the
@@ -249,9 +268,11 @@ release is theirs, and not recorded here.
 - **Another machine, GPU or system.** Only this Windows machine with one RTX 4070 SUPER, and
   only Blender 5.2.2 LTS. Render times on the CPU or another GPU are unknown.
 - **EEVEE and Workbench.** Not tried; the file is made for Cycles.
-- **The sound by ear.** Nobody here can listen. Whether the bed sounds like a rainy market,
-  whether speech can be made out in the murmur, whether the club reads as a club through a
-  wall, and whether the recordings' loops are heard, are for a listener.
+- **The sound by ear.** Nobody working on the build can listen. The operator listened to
+  version 1.0.0 ("generally okay", but the club's thump lost under the rain) and approved a
+  28 s clip of 1.0.1's club end by ear. The rest of 1.0.1 has not been listened through, and
+  whether speech can be made out in the murmur and whether the recordings' loops are heard are
+  still for a listener.
 - **The fryer and the noodle stockpot up close**, brightened in the polish: no still frames
   them. The drinks stall's counter front, also changed in the polish, was not looked at again.
 - **The JPEG quality.** 95 is set by the stills' settings, not read back from the files.
@@ -298,8 +319,14 @@ blocker; the reserve round was not used, and the product did not change after it
   same settings); how long that takes was not measured.
 - **Render times are from one machine**, one RTX 4070 SUPER through CUDA: a 4K still at 128
   samples took 133 to 182 s, and a 1080p film frame at 32 samples about 14 s.
-- **The sound has not been heard** by anyone working on the build; it was chosen by its
-  pages' descriptions and checked by measurement.
+- **The sound has had one listener**, the operator, on their own device: version 1.0.0 whole
+  (the club's beat lost under the rain, changed in 1.0.1) and 1.0.1's club end as a clip.
+  Otherwise it was chosen by its pages' descriptions and checked by measurement.
+- **The club's recording wraps at 0:49**, under the screens-to-groups dissolve: a 0.9 s
+  crossfade on the recording's beat grid. The join was in the clip the operator approved; it
+  could not be measured, since the song's stretch before it has no steady beat to compare.
+- **The rain dips under the club**, about 5 dB on the club shot and 3 on the groups shot, as
+  if masked by the music; the picture's rain does not change.
 - **The pixel look blurs in the film**: at 1080p, texels smaller than a few screen pixels are
   softened by the compression. The encoder's 9 Mb/s cap (it keeps the film under 95 MB)
   binds, coding most shots below the quality the encoder would otherwise choose. Measured on
@@ -389,7 +416,7 @@ blocker; the reserve round was not used, and the product did not change after it
 
 Figures as of 2026-12-15 13:43 (Pacific), when this section was written: the closeout
 commit, the last gate and release-check runs, the tag and the push came after and are not in
-them.
+them, nor is version 1.0.1's change to the sound after the release.
 
 | | |
 |---|---|
