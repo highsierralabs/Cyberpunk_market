@@ -63,7 +63,8 @@ DRIP_PERIODS = (32, 48, 96)
 DRIP_SPACING = (0.22, 0.55)
 DRIP_FADE_NEAR = (1.6, 4.0)
 """Metres from the active camera over which an awning's drops fade in (T11): a drop falling
-within about a metre of a still's camera was drawn as a solid white blade."""
+within about a metre of a still's camera was drawn as a solid white blade. The distance is the
+drop's where it is on each frame, its fall included (review round 1, finding 6)."""
 G = 9.81
 
 # ----------------------------------------------------------------------------- steam

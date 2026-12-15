@@ -330,9 +330,11 @@ def _pulse_graph(ctx, name, kind):
         off = g.vmath("ADD", g.vmath("SUBTRACT", loc, rel), g.xyz(0.0, 0.0, dz))
         fade = g.map_range(tau, 0.0, 6.0, 0.3, 1.0)
         # T11: a drop near the active camera fades out (a camera under an awning's edge saw
-        # the falling, stretched drops as solid white blades: noodle_bar, screens, grill_smoke)
+        # the falling, stretched drops as solid white blades: noodle_bar, screens, grill_smoke).
+        # Review round 1, finding 6: measured at the drop, its hanging centre lowered by its
+        # fall dz (where the centre is moved to), not at the hanging centre atmos_c
         d0, d1 = params.DRIP_FADE_NEAR
-        cam_d = g.vmath("DISTANCE", g.attr("atmos_c", "FLOAT_VECTOR"), g.camera_location())
+        cam_d = g.vmath("DISTANCE", g.vmath("ADD", c, g.xyz(0.0, 0.0, dz)), g.camera_location())
         fade = g.math("MULTIPLY", fade, g.map_range(cam_d, d0, d1, 0.0, 1.0, interp="SMOOTHSTEP"))
     geo = g.set_position(geo, offset=off)
     geo = g.store(geo, "atmos_fade", fade)

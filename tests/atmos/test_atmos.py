@@ -124,14 +124,18 @@ def test_rain_moves_over_the_whole_film_and_repeats():
     _build()
     r = _obj("rain")
     assert r.get("cpm_rain") and not r.visible_shadow
+    # the film's last frame is 1944: ten shots overlapping by nine dissolves, 9 * (192 - 24) + 432
+    # (`anim.FILM_FRAMES`, 2160, counts the dissolves twice; review round 1, as finding 9 for the
+    # gate's `rain-and-fog`): the rain must still fall over its last frames, 1937-1944
+    end = 9 * (anim.FILM_SHOT - anim.FILM_DISSOLVE) + anim.FILM_CLOSE
     probes = {}
-    for f in (1, 8, 289, 1081, 1088, 2000, anim.FILM_FRAMES - 7, anim.FILM_FRAMES):
+    for f in (1, 8, 289, 1081, 1088, 2000, end - 7, end):
         c, ext, _ = _quads(r, f)
         probes[f] = c
     n = len(probes[1])
     assert n > 20000, n
     assert all(len(v) == n for v in probes.values())
-    for f0, f1 in ((1, 8), (1081, 1088), (anim.FILM_FRAMES - 7, anim.FILM_FRAMES), (1, 2000)):
+    for f0, f1 in ((1, 8), (1081, 1088), (end - 7, end), (1, 2000)):
         assert float(np.abs(probes[f0] - probes[f1]).mean()) > 0.5, (f0, f1)
     assert float(np.abs(probes[1] - probes[289]).max()) < 1e-4, "the rain does not repeat after the loop"
     # it falls at RAIN_SPEED: a streak's centre drops 7 frames' worth unless it wrapped
@@ -267,6 +271,75 @@ def test_drips_under_every_awning_land_on_the_floor():
     tip = 2.6 - 0.03 - half - half * (1 + rain.DRIP_STRETCH * ts) - 0.5 * acc * ts * ts
     assert abs(tip - layout.FLOOR_Z) < 1e-6, tip
     assert max(params.DRIP_PERIODS) <= anim.LOOP_FRAMES and all(anim.divides(p) for p in params.DRIP_PERIODS)
+
+
+def _drops():
+    """Per awning drop of `atmos.drips` (8 vertices each), from the base mesh: (hanging centre
+    atmos_c (n, 3), phase, period, fall frames)."""
+    me = _obj("drips").data
+    nv = len(me.vertices)
+    c = np.empty(nv * 3)
+    me.attributes["atmos_c"].data.foreach_get("vector", c)
+    out = [c.reshape(-1, 8, 3)[:, 0]]
+    for name in ("atmos_ph", "atmos_per", "atmos_tf"):
+        a = np.empty(nv)
+        me.attributes[name].data.foreach_get("value", a)
+        out.append(a.reshape(-1, 8)[:, 0])
+    return tuple(out)
+
+
+def _drops_at(frame):
+    """(centres (n, 3), fades (n, 8)) of the evaluated drops at a frame: each drop's 8 vertices
+    averaged, and their stored atmos_fade."""
+    bpy.context.view_layer.update()
+    bpy.context.scene.frame_set(frame)
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = _obj("drips").evaluated_get(dg)
+    me = ev.to_mesh()
+    try:
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        fa = np.empty(len(me.vertices))
+        me.attributes["atmos_fade"].data.foreach_get("value", fa)
+    finally:
+        ev.to_mesh_clear()
+    return co.reshape(-1, 8, 3).mean(axis=1), fa.reshape(-1, 8)
+
+
+def _frame_at(tau, ph, per):
+    """The loop frame at which a drop of phase ph and period per is tau frames into its period
+    (`gn.loop_time`: tau = floored_mod(frame - 1 + ph, per))."""
+    return int(round(anim.FRAME_START + (tau - ph) % per))
+
+
+def test_drips_fade_where_the_drop_is_not_where_it_hangs():
+    """Review round 1, finding 6: a drop's nearness fade (`params.DRIP_FADE_NEAR`) is measured at
+    the drop, where it has fallen to, not at its hanging point. A drop falls about 2.6 m, less
+    than 4.0 - 1.6 m, so only a camera on its line of fall, here under the floor, has it hanging
+    more than 4 m away and falling to within 1.6 m."""
+    _build()
+    c, ph, per, tf = _drops()
+    i = int(np.argmax(c[:, 2]))                       # under one of the highest awnings: the longest fall
+    hang = _frame_at(per[i] - tf[i], ph[i], per[i])   # the frame it lets go, still hanging
+    low = _frame_at(per[i] - 1, ph[i], per[i])        # its last falling frame, the tip on the floor
+    # hangs far, falls near: faded out where it is near
+    cam = _camera((c[i, 0], c[i, 1], -1.35), (c[i, 0], c[i, 1] + 1.0, 0.0))
+    cp = np.array(cam.location)
+    pos, fade = _drops_at(hang)
+    assert np.linalg.norm(pos[i] - cp) > 4.0, np.linalg.norm(pos[i] - cp)
+    pos, fade = _drops_at(low)
+    assert np.linalg.norm(pos[i] - cp) < 1.6, np.linalg.norm(pos[i] - cp)
+    assert fade[i].max() < 1e-6, "falling within %.2f m of the camera, the drop keeps fade %.3f" % (
+        np.linalg.norm(pos[i] - cp), fade[i].max())
+    # hangs near, falls away: faded out where it hangs, seen where it has fallen to
+    cam.location = (c[i, 0] + 0.8, c[i, 1], c[i, 2])
+    cp = np.array(cam.location)
+    pos, fade = _drops_at(hang)
+    assert np.linalg.norm(pos[i] - cp) < 1.6 and fade[i].max() < 1e-6, (np.linalg.norm(pos[i] - cp), fade[i].max())
+    pos, fade = _drops_at(low)
+    assert np.linalg.norm(pos[i] - cp) > 2.5, np.linalg.norm(pos[i] - cp)
+    assert fade[i].min() > 0.1, "fallen %.2f m from the camera, the drop keeps fade %.3f" % (
+        np.linalg.norm(pos[i] - cp), fade[i].min())
 
 
 def test_no_driver_every_animation_periodic_pixels_closest():

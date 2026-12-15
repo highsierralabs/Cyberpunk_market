@@ -5,7 +5,7 @@ status: done
 depends_on: [T00]
 owns: [plans/T08-atmosphere.md, src/cpm/atmos/**, tests/atmos/**]
 reads: [architecture.md, AGENTS.md, src/cpm/core/**]
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # T08: The atmosphere
@@ -165,6 +165,20 @@ node Closest; flat faces and the rain stored as points.
 - [x] 2026-12-14 23:20 Frame cost measured at 1080p on a quiet GPU; the real scene's checks run
   again with the final atmosphere; looked at frames 1 and 1081 (ghosts hero, food, wok);
   `check-task T08` PASS in 18.5 s. Outcomes written; `status: done`.
+- [x] 2026-12-15 Review round 1, finding 6 (a falling awning drop faded by its distance from the
+  camera at its hanging point `atmos_c`): `_pulse_graph` now measures the distance at the
+  drop's centre lowered by its fall, `atmos_c + (0, 0, dz)`. Test first:
+  `test_drips_fade_where_the_drop_is_not_where_it_hangs` (a drop under a 2.8 m awning; a camera
+  on its line of fall 1.35 m under the floor sees it hang 4.09 m away and, on its last falling
+  frame, 1.49 m away) failed on the old code ("falling within 1.49 m of the camera, the drop
+  keeps fade 1.000"); after the repair 12 of 12 pass, with its second half (a camera 0.8 m
+  beside the hanging drop: fade 0 while it hangs, above 0.1 once it has fallen 2.7 m away).
+  `check-task T08` PASS.
+- [x] 2026-12-15 Review round 1, as finding 9 for the gate's `rain-and-fog`:
+  `test_rain_moves_over_the_whole_film_and_repeats` probed the rain at frames 2153-2160, past
+  the film's end; the film's last frame is 9 * (FILM_SHOT - FILM_DISSOLVE) + FILM_CLOSE = 1944
+  (`anim.FILM_FRAMES`, 2160, counts the dissolves twice), so it now probes 1937-1944, with a
+  comment saying why.
 
 Failed repairs to any behaviour: 1 (the rain's lightness: the first repair overshot to nearly
 invisible; the second, of a different kind, is the one kept).
@@ -200,6 +214,13 @@ invisible; the second, of a different kind, is the one kept).
 - About 4% of the puff centres' positions over a loop fall inside an awning's slab (behind its
   front edge, within 0.1 m below to 0.35 m above it): the puffs brush the awning's edge as they
   spill out. Seen as steam touching the awning, accepted.
+
+- **A drop's centre falls at most about 2.58 m** (from a 2.8 m awning to its last falling
+  frame), barely more than the fade's 4.0 - 1.6 = 2.4 m, so a drop that hangs more than 4 m
+  from a camera and falls to within 1.6 m of it needs a camera within a few centimetres of its
+  line of fall, under the floor (the unit test of finding 6, review round 1, puts one there).
+  For cameras above the floor the repair changes the drops hanging 1.6 to 4 m away: those that
+  fall toward the camera now fade out, and those that fall away from it now show.
 
 ## 10. Decision log
 
