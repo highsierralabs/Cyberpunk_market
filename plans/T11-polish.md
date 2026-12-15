@@ -43,7 +43,8 @@ before the review round, alone, about an hour: a floor of 45 minutes of work, a 
   Then what a viewer meets first: the film's opening shots (`mouth`, `wok`, `noodle_bar`).
   Then the rest of the list in the order a viewer would notice.
 - **Each change a line in Progress**: what, where (file), why, and the still that shows it.
-- **Time.** About an hour: a floor of 45 minutes of work by the clock and a deadline of 90.
+- **Time.** A floor of 60 minutes of work by the clock and a deadline of 120 (raised from 45 and 90 by the
+  orchestrator on 2026-12-15, when the list had grown to ten items with the stranger's pass).
   Read the clock when you start and before you report; do not report before the floor while
   an item that is yours to do is undone.
 - **What "left" means.** An item stays left only for one of three reasons, written beside it:
