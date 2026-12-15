@@ -92,10 +92,17 @@ frames written (`--skip-existing`). Pages are rewritten in place.
 
 - [x] 2026-12-15 Plan written by the orchestrator, before the task starts.
 - [ ] 2026-12-15 04:12 M1 started by the orchestrator (`node tools/release-build.mjs docs/release`, log `.tmp/orch/release_build.log`), at the same time as review round 1 was sent; M2 follows it. See the Decision log.
+- [x] 2026-12-15 05:21 M3 started (one executor), the film rendering beside it; no Blender run by M3.
+- [x] 05:24 M3 `docs/screenshots/`: seven of the ten released stills, `hero` (the lead), `mouth`, `wok`, `noodle_bar`, `holograms`, `parts_bins`, `club` (both ends, cooking, a food bar, the overhead, the parts merchants), reduced by ffmpeg to 1920x1080 (Lanczos, `-q:v 2`, `-map_metadata -1`, bitexact flags), 227 to 441 KB each. Header check (`tools/release-check.mjs` `stampIn`'s patterns over each header, and the machine's name, the account name and the home folder over each whole file, a scratch script): no hit; each header holds only the JFIF, quantisation, Huffman and frame segments. The ten released stills looked at at 1280 wide and the seven pictures at 1920 wide; alt text written from what was seen.
+- [x] 05:32 M3 `README.md` and `docs/BUILD.md` written from the skill's two templates. Figures from: the gate receipt `20261215T125049703Z-gate-9c4f81` (counts and measures), `docs/release/release-build.json` (times, sizes), release-file's result of 05:20 (681 images, saved resolution, cameras), the run log, the plans' Outcomes, Surprises and Decision logs (T00 to T11), `showcase/audio/CREDITS.md`, `src/cpm/core/anim.py`, `src/cpm/shots/poses.py`, and the two review triages. DC-01 was settled before the pages were finished (R10 names Node 24): the rebuild line states it plainly, with no marker. The film's figures are written from the design and T10 and marked `<!-- confirm from the film -->` (4 in the README, 4 in BUILD.md); the moving picture's place is marked for M4; the receipts' folder `docs/verification/` is named as text, not linked, with a note for the orchestrator. Build cost sections hold "Filled in at the closeout."
+- [x] 05:33 M3 checks: every relative link and picture path in both pages resolves (scratch script: 22 checked, 0 bad, one `#known-limits` fragment matched to its heading; 6 external source pages not fetched). Private strings over `README.md`, `docs/BUILD.md` and this plan: no hit (the only pattern hits were the six public source-page URLs of the recordings, from `CREDITS.md`).
 
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries
+
+- (M3) `docs/release/` holds `cyberpunk_market.blend1` (14.2 MB, 04:12), Blender's backup of the previous release `.blend`. `.gitignore` excludes `*.blend1`, so it will not be committed; it is not in either page. Left as it is (M3 does not touch `docs/release/`).
+- (M3) The club still keeps faint octagonal outlines of the speakers' rings at floor level by the door (dimmed in T11, not removed): written as a limit in `docs/BUILD.md`.
 
 ## 10. Decision log
 
