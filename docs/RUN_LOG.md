@@ -162,7 +162,7 @@ stranger's-eyes pass, marked as testing. Review files are kept outside the build
 
 | Round | When | What was reviewed | Reviewer | Model as reported | Findings | Confirmed | Fixed in |
 |---|---|---|---|---|---|---|---|
-| Testing (stranger's eyes, not a review round) | sent 02:49 | the release `.blend`, ten 4K stills and the 960x540 preview film, as copies outside the build folder | a Claude subagent with no knowledge of the code | Opus 5.5 (session setting) | | | |
+| Testing (stranger's eyes, not a review round) | sent 02:49, reported 02:58 | the release `.blend`, ten 4K stills and the 960x540 preview film, as copies outside the build folder; it drove Blender headless (opened the file, rendered two cameras) and measured the film's frames and sound with ffmpeg | a Claude subagent with no knowledge of the code | Opus 5.5 (session setting) | 15: the build folder's path in every still's metadata; sound credits not in the release folder; 13 picture items (hero weakest: market hidden, BAO reads BFC; mouth traffic; rain heavy; NIGHT IRE) | 15 (credits: in the README and `showcase/audio/CREDITS.md` at T12, beside the film) | the stamp: 872d7a9, 8629dea; pictures: T11 (P10) |
 
 ## Decisions made for the operator
 
@@ -187,6 +187,7 @@ fault of the change. Added when they happen.
 | I-02 | 2026-12-14, before 22:25 | `rebuild-from-source` (T00's check) failed every executor's per-task check on a material named "socket" in T05's code: its network pattern took any quoted module name. Reported by T02, which then proved its module in a scratch copy | T02's time on the scratch copy; siblings' check-task runs red until 22:25 | Closed: the pattern fixed under T00 with a test that failed once and then passed (eeb1312) |
 | I-03 | 2026-12-14, after 22:32 | The orchestrator sent its note on the rain (for T08) to T10's executor by the wrong agent id | T10's executor logged it and changed nothing; T08 got the note later | Closed: resent to T08, before 22:34 |
 | I-04 | 2026-12-14 22:49 | The wave's milestone push went out on `gate.mjs --allow-missing`, not on the strict gate the profile named (baseline rule 11); the strict gate cannot pass until T09 and T10 exist | None to the product; a push on a qualified gate | Closed: the profile's gate row now says what a milestone push relies on before T09 and T10, and the strict gate from then on |
+| I-05 | 2026-12-15 03:02 | The orchestrator wrote "03:10" as the time of two Progress lines (T00, T09) without reading the clock; the clock read 03:02 | Two correcting commits (912193e, cdb483e), before any push | Closed; the rule stands: read `date` before writing any time |
 
 ## Resumptions
 
