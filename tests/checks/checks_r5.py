@@ -32,9 +32,13 @@ UNARY_MATH = {"SQRT", "INVERSE_SQRT", "ABSOLUTE", "EXPONENT", "SIGN", "ROUND", "
 TERNARY_MATH = {"MULTIPLY_ADD", "COMPARE", "SMOOTH_MIN", "SMOOTH_MAX", "WRAP"}
 RAIN_POINTS_MIN = 50
 RAIN_MOVES_MIN = 1e-3
-RAIN_PROBES = ((1, 8), (1081, 1088), (anim.FILM_FRAMES - 7, anim.FILM_FRAMES))
-"""The rain is compared 7 frames apart at the film's start, middle and end: it must fall
-through the whole timeline, not only the loop."""
+FILM_END = 9 * (anim.FILM_SHOT - anim.FILM_DISSOLVE) + anim.FILM_CLOSE
+"""The film's last frame, 1944: ten shots overlapping by nine dissolves. `anim.FILM_FRAMES`
+(2160) counts the rendered clip frames, the overlaps twice, and is not the film's length."""
+RAIN_PROBES = ((1, 8), (1081, 1088), (FILM_END - 7, FILM_END))
+"""The rain is compared 7 frames apart at the film's start, middle and end, frames 1-8,
+1081-1088 and 1937-1944 (the film's last frames): it must fall through the whole timeline, not
+only the loop. Until review round 1 (finding 9) the end probe read 2153-2160, after the film."""
 MEDIAN_LUM_MAX = 0.12
 ACCENT_SHARE_MIN = 0.01
 ACCENT_VALUE = 0.5
@@ -202,7 +206,8 @@ def _fog_density(o):
 def rain_and_fog(env):
     """A fog volume (cpm_fog with a volume material) at least FOG_DENSITY_MIN dense at its
     densest; rain (cpm_rain) of at least RAIN_POINTS_MIN points that moves over 7 frames at the
-    film's start, middle and end (RAIN_PROBES) and is seen: hidden, it moves the hero camera's
+    film's start, middle and end (RAIN_PROBES: frames 1-8, 1081-1088 and the film's last,
+    1937-1944) and is seen: hidden, it moves the hero camera's
     mean luma by at least RAIN_SEEN (`seen_part`; not run, and said, without that camera); with
     alley, a wet ground material (`materials.wet_ground`, marked cpm_wet) on the alley's floor."""
     issues = []
@@ -241,9 +246,10 @@ def rain_and_fog(env):
             issues.append("no wet ground material in the alley")
     if issues:
         return failed("; ".join(issues[:6]))
-    return passed("%d fog volumes (densest %s), %d rain objects moving at frames %s (least %.3f m in 7 frames)%s"
+    return passed("%d fog volumes (densest %s), %d rain objects moving over frames %s (the film ends at %d; least %.3f m "
+                  "in 7 frames)%s"
                   % (len(fog), ", ".join("%.3f" % v for v in dens.values() if v is not None), len(rain),
-                     ", ".join(str(p[0]) for p in RAIN_PROBES), min(moved), "; " + note if note else ""), quals)
+                     ", ".join("%d-%d" % p for p in RAIN_PROBES), FILM_END, min(moved), "; " + note if note else ""), quals)
 
 
 @check("dark-with-accents", req="R5", needs=("atmos", "signs"), kind="picture", scope="scene")
