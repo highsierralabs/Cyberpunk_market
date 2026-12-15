@@ -1,7 +1,7 @@
 ---
 id: T12-release
 title: Release - the release files, the README and the build page
-status: draft
+status: in-progress
 depends_on: [T11]
 owns: [plans/T12-release.md, README.md, docs/BUILD.md, docs/screenshots/**, docs/release/**]
 reads: [architecture.md, AGENTS.md, tools/**, showcase/**, src/cpm/shots/**]
@@ -90,12 +90,17 @@ frames written (`--skip-existing`). Pages are rewritten in place.
 
 ## 8. Progress
 
-- [ ] 2026-12-15 Plan written by the orchestrator, before the task starts.
+- [x] 2026-12-15 Plan written by the orchestrator, before the task starts.
+- [ ] 2026-12-15 04:12 M1 started by the orchestrator (`node tools/release-build.mjs docs/release`, log `.tmp/orch/release_build.log`), at the same time as review round 1 was sent; M2 follows it. See the Decision log.
 
 Failed repairs to any behaviour: 0.
 
 ## 9. Surprises and discoveries
 
 ## 10. Decision log
+
+| When | Decision | Why |
+|---|---|---|
+| 2026-12-15 04:12 (orchestrator) | M1 and M2 start while review round 1 runs, not after the last repair (section 2 said after). After the repairs: if no repair touches `src/**`, `showcase/moves.py`, `showcase/render_showcase.py` or the mix, the files stand; a repair that changes what a still or a shot shows means building the release again and rendering again the shots it changes, before the release checks run on the final files | The film is about 9 hours of rendering, the run's longest step; the review reads code and needs no GPU. Started now, the film is ready about when the confirmation is, instead of 9 hours after it. A wasted render costs only machine time |
 
 ## 12. Outcomes and retrospective
