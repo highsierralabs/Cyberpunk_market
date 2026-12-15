@@ -1,0 +1,184 @@
+# Run log: Cyberpunk Market
+
+The record of how this build was run: what was asked for, what was agreed, what changed,
+and what went wrong along the way. Written only by the orchestrating agent, at the time
+each thing happens. Times are read from the clock when the thing happens, never
+estimated ahead: a time is written after its event, from the clock or from the event's own
+record (a file's time, a commit's), and a row for something still to come stays empty.
+The design is in [architecture.md](../architecture.md); the work is in
+[plans/](../plans/README.md).
+
+This build was started with the `go-claude-go` skill. An agent picking the run up reads
+that skill first, then this file.
+
+## Kickoff
+
+| | |
+|---|---|
+| Started | 2026-12-14 20:50 (Pacific, PST), the clock read at the first step |
+| Mode | Full, named in the brief ("Full mode"). It fits: a large scene of many parts built by several executors, a long render, and outside material (sound recordings) brought in |
+| Main session model | `claude-opus-5-5` (Opus 5.5), read from the session's usage log |
+| Subagent models | The session's model, Opus 5.5, as the local notes direct (subagents run on the model the operator launched the skill on; the session is not on Fable, so no restriction applies) |
+| Review count | One round on the product and one confirmation of its repairs, with one more repair and confirmation held in reserve for a blocker; every request counted. Reviewer: Codex Astra, `codex exec -m gpt-6.2-astra`; probed at 20:5x and it answered "ok" with the header `model: gpt-6.2-astra` |
+| Ceiling | None named (full mode; the local notes set no standing ceiling for full mode) |
+| Usage at start | 7-day 30%, `cost.total_cost_usd` 1.52, read 20:51 from this session's `latest-<session>.json` (its cost above zero, so the reading is this session's) |
+| Meter | The 7-day figure is the account's (other sessions count too); the cost figure is this session's and it is not established whether it counts subagents. Both partial |
+| Delivery | A private GitHub repository, `highsierralabs/Cyberpunk_market`, created at the design approval and pushed at milestones and at the release (opening answer 1) |
+| Evidence harness | Yes, asked for in the brief ("Use the evidence harness") |
+| Live Blender | Not running at the start: the MCP's `get_addon_status` returned "Addon handshake failed: Connection to Blender lost". The brief asks for Blender, not the MCP; the build runs Blender headless (D-02) |
+
+**The brief, word for word:**
+
+> Use Blender and make a detailed cyberpunk outdoor food market in an alleyway between two tall buildings. The length of a block. Small food stalls with cooks standing over steaming cooktops, alongside merchants selling bins of spare parts for electronics and computers. Patrons stand looking over stalls, seated at food bars, a few groups gathered here and there. Neon lights, hologram advertisements, saturated colors against a dark and brooding atmosphere. A constant light rain falls. Pixel textures and low poly topography.
+>
+> Build a selection of stills. Minimum 7 distinct stills including a hero, target 10 if the variety is maintained. From those build a showcase video with publicly available audio; a light rain, the murmer of people, food cooking, traffic noise from one end of the alleyway, the muffled drone of a synthwave nightclub at the other end. Each shot should be 8 seconds with dissolves, the closing shot is a zoom out to the hero shot that holds for 10 seconds.
+>
+> Be ambitious. Make it detailed and dense.
+>
+> Full mode. Use the evidence harness. Use the workspace git_governance. Folder: Cyberpunk_market
+
+**Opening questions.** One AskUserQuestion call of four questions, asked after 20:51:49 and
+answered before 20:55:34 (the clock readings either side). Each question, the options
+offered, and the answer given, word for word.
+
+1. "Cyberpunk Market build (folder C:\highsierralabs\Cyberpunk_market, tags
+   cyberpunk-market-...): how should it be delivered? Either way nothing is made public."
+   Options: "Private GitHub repo (Recommended)": "I create highsierralabs/Cyberpunk_market
+   as private and push at milestones and at the release, so a copy exists off this
+   machine. The film itself stays untracked if it is over GitHub's 100 MB file limit.";
+   "Local commits only": "No remote and no push. The only copy is on this PC until you
+   choose otherwise."
+   **Answer: "Private GitHub repo (Recommended)".**
+2. "Cyberpunk Market showcase film: what shape? Each still becomes one 8 s shot, joined by
+   1 s dissolves, over the sound bed." Options: "1080p, slow moves (Recommended)":
+   "1920x1080 at 24 fps. Each shot is a slow camera move (push, pan, orbit, crane) that
+   passes through its still. The close is a pull-back of about 6 s that lands on the hero,
+   then the hero held for 10 s. About 85 s in all; roughly 8 to 12 h of GPU rendering, run
+   unattended."; "4K, slow moves": "The same at 3840x2160. About four times the render time
+   (30 h or more), which would push the release out by a day or more."; "1080p, locked
+   cameras": "Each shot holds its still's framing; only the scene moves (rain, steam,
+   holograms, cooks). The close is still the pull-back to the hero and the 10 s hold. A
+   little cheaper to render, and less alive."
+   **Answer: "1080p, slow moves (Recommended)".**
+3. "Cyberpunk Market: what may I take from your Cyberpunk_building repo (MIT, yours)? Its
+   kit already works on Blender 5.2.2 here and survived a Codex review." (multiple choice)
+   Options: "Its scene kit (Recommended)": "Copy and adapt core/: the pixel canvas and
+   bitmap font, materials (neon, hologram, wet ground, glass), low-poly geometry, loop
+   animation helpers, render setup. Saves several hours, and each copied file notes where
+   it came from."; "Its tooling (Recommended)": "Copy and adapt the gate, the per-task
+   check, the dev harness, the evidence runner setup, and the showcase render and sound
+   pipeline (dissolves, loudness, checks)."; "Its rain and traffic sounds": "Reuse its CC0
+   rain and traffic recordings (you heard those and found them good). Cooking, the outdoor
+   crowd and the club are still found fresh."; "Nothing: read it only": "Start from an
+   empty folder and use Cyberpunk_building only for the lessons written in its docs."
+   **Answer: "Its scene kit (Recommended),Its tooling (Recommended),Its rain and traffic
+   sounds".**
+4. "Cyberpunk Market sound: which licences may the film's recordings carry? I need rain,
+   crowd murmur, cooking, traffic and a synthwave track, muffled as if behind the club's
+   walls." Options: "CC0/PD first, CC BY if needed (Recommended)": "Public domain or CC0
+   wherever one fits; CC BY only where nothing CC0 does (most likely the synthwave track),
+   credited by name in a credits file and the README. Share-alike, non-commercial and
+   login-only sources are never used."; "CC0 / public domain only": "Nothing that needs
+   attribution, so the film can go anywhere with no conditions. If no CC0 synthwave track
+   fits, the club drone may be weaker."
+   **Answer: "CC0/PD first, CC BY if needed (Recommended)".**
+
+Defaults taken for what was not asked (each is in the design as a non-goal or a gap): no
+use of the operator's files beyond the Cyberpunk_building parts named in answer 3; nothing
+that costs money (the MCP's generators, libraries and paid services stay off); only this
+machine's Blender, GPU and ffmpeg are tried.
+
+## Design approval
+
+| Design | Tag | Approved | The operator's words |
+|---|---|---|---|
+
+## Clock
+
+One line at each unit boundary (a milestone, a round sent or returned, a batch of
+repairs), from the clock: the time, the active minutes used so far, the usage figure if
+readable. Active time is the clock since the start less the time the whole run stood
+idle in the waits below.
+
+- 20:50, start: local notes, skill references, the neighbour Cyberpunk_building read; machine checked; reviewer probed. 0 active minutes, 7-day 30%
+- 20:55, opening questions answered; repository set up. 5 active minutes (the wait of at most 4 minutes not yet taken out)
+
+**Waits on the operator.** One line each: asked at, answered at, what was asked, and
+from when to when nothing of the run was working. Only that idle part comes out.
+
+- Asked after 20:51:49, answered before 20:55:34: the four opening questions. Nothing of the run was working meanwhile: at most 4 minutes idle.
+
+## Design changes
+
+Requests to change something under "What is agreed" in architecture.md. One row each, and
+a section below the table for each with: the agreed item it touches, the evidence, the
+options with what each costs and which was recommended, what was blocked meanwhile, and the
+operator's answer word for word.
+
+| Id | Raised | Agreed item | What | State | Design tag after |
+|---|---|---|---|---|---|
+
+None so far.
+
+## Reviews
+
+One row per request to the reviewer, opened when the request is sent and filled in when
+it comes back, so that one which never answered is still here. "Model as reported" is read
+from the reviewing tool's own output, not from the command that was typed; "When" is the
+time the output was written, read from the file. "Round" is numbered against the agreed
+count ("1 of 2"); every request has a row, whatever it was called, and so does a
+stranger's-eyes pass, marked as testing. Review files are kept outside the build, in
+`~/.claude/go-claude-go-reviews/cyberpunk-market/`.
+
+| Round | When | What was reviewed | Reviewer | Model as reported | Findings | Confirmed | Fixed in |
+|---|---|---|---|---|---|---|---|
+
+## Decisions made for the operator
+
+Calls that did not touch what was agreed but that the operator might still have wanted a
+say in. One line each, with where the reasoning is.
+
+| Date | Decision | Where it is recorded |
+|---|---|---|
+
+## Incidents
+
+Things that went wrong with the run itself, not with the build: a model limit, a hook that
+misfired, work lost or redone, a process left running, a check that failed through no
+fault of the change. Added when they happen.
+
+| Id | When | What happened | What it cost | How it stands |
+|---|---|---|---|---|
+
+None so far.
+
+## Resumptions
+
+| When | By | From what state |
+|---|---|---|
+
+## Closeout
+
+| | |
+|---|---|
+| How the run ended | |
+| Closeout written | |
+| Active time | |
+| Review | |
+| Release tag | |
+| Gate | |
+| Release checks | |
+| Evidence assessment | |
+| Usage at finish | |
+| Build cost | |
+| Tools installed on the machine | |
+
+**Design drift** (`git diff cyberpunk-market-design-1 -- architecture.md`).
+
+**Verified, and how.**
+
+**Not verified, and why.**
+
+**Unfinished or uncertain.**
+
+**Waiting on the operator.**
