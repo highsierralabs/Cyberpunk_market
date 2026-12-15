@@ -258,8 +258,10 @@ the orchestrator.
   compositor (`atmos`).
 - `atmos` builds first, so no other module's objects exist when it runs: it places steam by
   the layout's points, never by looking for another module's objects.
-- Rain within about 1.4 m of the active camera is culled through the Active Camera node,
-  which re-evaluates when `scene.camera` changes; `transparent_max_bounces` at least 32
+- Rain within 0.6 m of the active camera is culled through the Active Camera node, which
+  re-evaluates when `scene.camera` changes; each streak's opacity rises over 0.6-2.5 m and
+  falls to 0.4 over 22-60 m, and the awnings' drips fade in over 1.6-4.0 m (T11: the white
+  blades near the camera were drips, not rain); `transparent_max_bounces` at least 32
   (rain, steam cards and holograms stack transparent layers).
 - A Bump node fed by a Closest-sampled height map shows nothing; world-space normals through
   a Normal Map node set to World space work.
@@ -320,6 +322,10 @@ the orchestrator.
   tolerance taken from the film under test; `release-sound` checks cooking by shot from the
   stems, without the mix's level model.
 - `check-task` prints each case's qualifications (a part not run in a one-module build).
+- After T11 (2026-12-15) the hero stands at the mouth at eye level, 17 mm, and two of its
+  margins are thin: `dark-with-accents` median 0.110 against 0.12 (a 24 mm framing measured
+  0.123), and the rain seen from the hero 0.0033 against 0.0028. Measure any change to lights,
+  haze or rain against the hero before committing it.
 
 ### The pixel look
 
