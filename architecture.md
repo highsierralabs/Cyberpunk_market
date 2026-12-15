@@ -162,7 +162,11 @@ tasks there.
 
 **One timeline, frames shared.** Every animation in the scene repeats over 288 frames
 (12 s at 24 fps). The film's timeline runs the scene's frames straight on, so two shots that
-overlap in a dissolve render the same moment of the rain, the steam and the holograms. Each
+overlap in a dissolve render the same moment of the rain, the steam and the holograms. One
+exception: the mouth shot runs the scene 179 frames ahead, to keep the near lane's traffic
+out of its opening and its still frame (T10), so its dissolve into the wok shot blends two
+moments of two different places; no frame of either shows the other's subject, and the
+dissolve check matches every frame at offset 0 (review round 1, finding 2). Each
 shot's camera is posed frame by frame by the film's render driver from the released file,
 which it never saves; the stills' cameras are the shots' framings.
 
