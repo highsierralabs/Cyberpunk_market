@@ -10,7 +10,7 @@ task branches are pushed.
 | Setting | Value |
 |---|---|
 | Branch cycle | Direct commits on `main` |
-| Who commits, and when | During the first build, up to tag `cyberpunk-market-v1.0.0`: the orchestrating agent commits each finished unit on its own, at the operator's standing request (the go-claude-go run). During a parallel wave only the orchestrator commits. After the release: only when the operator asks |
+| Who commits, and when | During the first build, up to tag `cyberpunk-market-v1.0.0`: the orchestrating agent commits each finished unit on its own, at the operator's standing request (the go-claude-go run). During a parallel wave only the orchestrator commits. After the release: only when the operator asks. The standing request ended with the release, 2026-12-15: from the closeout on, commits and pushes are made only when the operator asks |
 | Commit unit | One finished plan milestone or task |
 | Id scheme | The subject opens with what the commit belongs to: `T05: ` or `T05 M2: ` for a plan's work, `RUN: ` for the run's own files (the design, the run log, the governance files; listed in `plans/README.md`). Enforced by `commit-msg` |
 | Attribution | Off |

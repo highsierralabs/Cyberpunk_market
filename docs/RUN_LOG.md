@@ -150,6 +150,12 @@ idle in the waits below.
 - 05:22:48, DC-01 answered ("Amend R10 to add Node (Recommended)"); applied and tagged `cyberpunk-market-design-2` (033d95b). 05:23, review round 2 of 2 (the confirmation) sent
 - 05:26:42, review round 2 written (gpt-6.2-astra): no blocker; 05:27 triaged, the reserve not used, the eight open items written down as limits (T12's build page). The review count is used: 2 of 2
 - about 05:33 (05:21 plus its own 11.8 min), T12 M3 reported: README, `docs/BUILD.md` and seven screenshots (1920 wide, metadata stripped); 22 relative links, none bad; markers left for the film's figures. 05:34, the orchestrator read the README, scanned the pages, the screenshots and the release metadata for the machine name, the account name and the home folder (0 hits; the scan shown catching a planted home path) and committed
+- 13:29:54, the film chain done: render 05:21:18 to 13:28:52 (2,160 frames, 8 h 7 min, about 13.5 s a frame, no other Blender), audio (7.5 s, -19.00 LUFS), assembly 13:29:35 (1,944 frames, 81.00 s, 91.92 MB), check CHECK PASS 3/3 (release-film 7 parts, release-sound 11, sound-credits 4)
+- 13:31, the release film watched: the nine dissolves as six frames each, every shot at its middle, the pull-back and hold, a hold frame and a dissolve frame at 1:1 (plain cross-fades of different subjects, no subject doubled; the hold steady; the fade at the end). 13:32:21 T10 set done and committed (560de89)
+- 13:36, the moving excerpt made (0:55 to 1:15, 960x540, 12 fps, 7.1 MB, read back by its chunks). 13:37:26 the release files committed (cb7593b) after a scan of the film, records, stills, screenshots and pages for the machine name, the account name and the home folder (no hit). 13:37:31 to 13:38:26 `release-check` and `film-check` through the runner: pass (receipts 20261215T213731810Z-release-check-82c44c, 20261215T213806915Z-film-check-697bdc)
+- 13:39:50, T12 M4 committed (3a2452a): the excerpt, the film's figures filled (the 9 Mb/s cap measured binding on the release film), T12 done. Every plan is done
+- 13:40:07 to 13:42:37, the strict gate through the runner over 3a2452a: PASS 149.2 s, 19 of 19 (receipt 20261215T214007782Z-gate-e035d6; dark-with-accents 0.110, rain seen 0.0033). `status`: all 13 obligations current. 13:42, `assess --boundary release` once: ready; the three receipts and the assessment kept in `docs/verification/cyberpunk-market-v1.0.0/`
+- 13:43, the build cost read: 1,009 active minutes; 2,680 API responses, 3,084,602 output tokens; `cost.total_cost_usd` 273.94, 7-day 41%. 13:45 the cost sections, the profile's "Who commits" and this closeout written
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
@@ -235,26 +241,89 @@ fault of the change. Added when they happen.
 
 | | |
 |---|---|
-| How the run ended | |
-| Closeout written | |
-| Active time | |
-| Review | |
-| Release tag | |
-| Gate | |
-| Release checks | |
-| Evidence assessment | |
-| Usage at finish | |
-| Build cost | |
-| Tools installed on the machine | |
+| How the run ended | Complete. Every requirement, R1 to R10, met and verified (R10 as amended by DC-01, which the operator approved) |
+| Closeout written | 2026-12-15 13:45, from the clock |
+| Active time | 1,009 minutes at 13:43, against no ceiling (full mode names none); the opening questions' wait of at most 4 minutes taken out. The design approval and DC-01 waits were not idle (a subagent, then the film render, worked through them) |
+| Review | 2 rounds of the count's 2 (one round plus one confirmation); the reserve repair and confirmation not used. Round 1: 12 findings, all confirmed; 1 a design change (DC-01, to the operator), 8 repaired, 1 corrected in the design text, 2 limits; all there from the start; by where they lay, 1 in the design (1), 3 in the scene and its kit (5, 6, 11), 3 in the film's tools (2, 3, 4), 5 in the checks (7, 8, 9, 10, 12). Round 2 (the confirmation): 6 repaired; 2 repairs incomplete (3, 4: each one failed repair, both only in `--every` previews); 6 new, all LESS, by the orchestrator's reading 3 regressions of the repairs (an interrupted shot cannot resume, two renders into one folder can lose a record, T02's check needs the people module), 1 more incompleteness of repair 4 (a lens change not in the fingerprint) and 2 faults in checks (a hold encoded before its frame was rendered passes the strict check; the wok test passes without the grip); all 8 open items written down as limits, none a blocker. Before the rounds: the stranger's pass (testing, 15 items) and 12 planted faults, of which the checks caught none and 2 were caught by unit tests; every gap was closed by a part of an existing case |
+| Release tag | `cyberpunk-market-v1.0.0` |
+| Gate | `node scripts/gate.mjs` over the release candidate 3a2452a, product and release files in place: PASS 19 of 19 in 149.2 s under the runner (receipt 20261215T214007782Z-gate-e035d6). It runs again over the closeout commit before the tag |
+| Release checks | `node tools/release-check.mjs docs/release` over the release files committed in cb7593b: PASS 2 of 2 (receipt 20261215T213731810Z-release-check-82c44c). `node showcase/showcase.mjs check docs/release/cyberpunk_market_showcase.mp4`: CHECK PASS 3 of 3 (receipt 20261215T213806915Z-film-check-697bdc). Both run again before the tag |
+| Evidence assessment | `20261215T214243934Z-release-4ab283`, decision `ready` (eligible), no blocker, no open item. Observe mode: it authorized nothing |
+| Usage at finish | `cost.total_cost_usd` $273.94 and 7-day 41%, read at 13:43 from `~/.claude/usage-log/latest-<this session>.json` (at 20:51: $1.52 and 30%). Partial: whether the session's figure counts its subagents has not been established; the 7-day figure is the account's |
+| Build cost | At 13:43: 16 h 53 min elapsed, 1,009 active minutes; 2,680 API responses; 3,084,602 output tokens; $273.94 metered (an estimate on a subscription). The tables are in `docs/BUILD.md`, "Build cost" |
+| Tools installed on the machine | None |
 
 **Design drift** (`git diff cyberpunk-market-design-1 -- architecture.md`).
 
 20 lines added, 12 removed. Approved changes: **DC-01** (R10 and section 1's line under "The means to make it again" name Node 24 beside Blender 5.2 and ffmpeg; D-12; tag `cyberpunk-market-design-2`), with the status line and the opening of section 7 saying so. Not on the agreed list, recorded in the decision log or the text: section 3 now says the mouth shot runs the scene 179 frames ahead of the film and what that does to its dissolve (review round 1, finding 2); section 6's rows for R2, R3, R5, R6, R7, R8 and R9 say what the checks read since the planted-fault pass (D-11: the club sign, steam, parts, holograms and rain each seen in a picture; the equal-texel share; no normal-changing modifier; each still against its own camera; dissolves by frame offset; cooking by shot) and since review round 1 (every film frame rendered, every dissolve frame within 0.03 of its cross-fade, the saved resolution, no stamp or path in a still's header). No starting value in section 5 moved.
 
-**Verified, and how.**
+**Verified, and how.** The evidence assessment `20261215T214243934Z-release-4ab283`
+(observe mode; it covers only the requirements it lists, R1 to R10, and authorizes nothing):
+
+| Obligation | Requirement | Needed | Outcome | Evidence | Receipt | Notes |
+|---|---|---|---|---|---|---|
+| gate-green | - | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r1-opens-renders | R1 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r2-alley | R2 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r3-stalls | R3 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r4-people | R4 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r5-night | R5 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r6-pixel-lowpoly | R6 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r8-moves | R8 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r10-rebuildable | R10 | yes | pass | current | 20261215T214007782Z-gate-e035d6 | N1; H1 |
+| r1-release-file | R1 | yes | pass | current | 20261215T213731810Z-release-check-82c44c | N2 |
+| r7-stills | R7 | yes | pass | current | 20261215T213731810Z-release-check-82c44c | N2 |
+| r8-film | R8 | yes | pass | current | 20261215T213806915Z-film-check-697bdc | N3 |
+| r9-sound | R9 | yes | pass | current | 20261215T213806915Z-film-check-697bdc | N3 |
+
+- N1: all 19 required cases passed. H1: seven earlier gate receipts, all pass (from
+  20261215T082821040Z-gate-26cc5b to 20261215T125049703Z-gate-9c4f81).
+- N2: all 2 required cases passed. N3: all 3 required cases passed.
+- No qualification on any row.
+
+Beyond the table, by eye: every module's pictures as it came in; the ten stills after T09,
+after the polish and as released (a sheet in film order, the hero and the wok at full size);
+the preview film and the release film, every dissolve frame by frame, the pull-back and the
+hold; the moving excerpt's frames. The release film's figures: 1,944 frames, 81.00 s,
+91.92 MB; dissolve frames 0.0111 to 0.0134 from their cross-fades (limit 0.03); -19.20 LUFS,
+-3.30 dBTP; traffic 18.3 dB louder at the street end, the club 16.4 dB at its end, cooking
+6.4 dB louder by the cooktops. Twelve planted faults, one on each output path, each now
+failing its check (T00, T09, T10 Planted faults tables).
 
 **Not verified, and why.**
 
+- The sound by ear: nobody working on the build can listen. Levels, loudness, the ends and
+  the cooking measured only; the recordings chosen by their pages' descriptions.
+- Looks, beyond the checks' margins and the agents' eyes: whether the market is beautiful,
+  dense enough, and "light" rain, is the operator's judgement. Three matters of taste are left
+  for them (the wok's back wall pattern, the club's magenta, little rain in the screens still).
+- The `.blend` in any Blender but 5.2.2 on this machine, in EEVEE or Workbench, or on a
+  machine without a GPU turned on in the preferences.
+- The film on players other than ffmpeg's decoder; the WebP excerpt in a browser (read back
+  by its chunks and by Pillow only); the README and build page as GitHub renders them.
+- The double-image part of the film check catches a clean double image, not every one; the
+  frame-by-frame reading is the check of record (AGENTS.md).
+
 **Unfinished or uncertain.**
 
+- Two thin margins at the hero: `dark-with-accents` median 0.110 against 0.12, the rain seen
+  from the hero 0.0033 against 0.0028. More light or less rain could fail them; settled by
+  measuring any such change against the hero before committing it (AGENTS.md).
+- Review limits, none in the release's path: `--every` previews can hold a frame silently
+  and rewrite a shot's record (3, 4); an interrupted shot renders again from its start; a
+  lens interpolation change does not invalidate a resume; two renders into one folder can
+  lose a record; the wok test passes without the grip; T02's check needs the people module.
+  Each would be settled by a repair and a test that fails on its fault first.
+- The YAKI sign over the grill stall is mostly hidden behind the stall's own awning (the
+  frozen layout puts its slot there).
+- Whether `cost.total_cost_usd` counts the subagents is not established.
+
 **Waiting on the operator.**
+
+- Delete `C:\.tmp` (I-06): it holds only T11's probe renders, about 5 MB, dated 03:09;
+  the safety check refused the agents' deletion of it.
+- A licence: none chosen (the six recordings keep their own, credited in
+  `showcase/audio/CREDITS.md`).
+- Going public: the repository is private; nothing was published.
+- A row for the workspace `CLAUDE.md`, proposed in the closing report.
+- The three matters of taste above, and a listen to the film's sound.
