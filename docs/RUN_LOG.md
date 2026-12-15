@@ -126,6 +126,11 @@ idle in the waits below.
 - 23:34, T10 M2 done; `check-task T10` PASS 11.0 s; its tiny film (320x180, 4 samples, 1,944 frames, 81.0 s; `check --preview` 3 of 3) looked at as a contact sheet of every 120th frame: nine shots, the bowl hologram opening the close, the pull-back and the hold; committed. Its gate run (23:16, T09's cameras in) passed `moves-through-stills`
 - 00:28, T09 done (about 95 minutes); the orchestrator ran `check-task T09` (PASS 81.2 s, `cameras-render` 10 cameras, `dark-with-accents` 0.070 / 3.2%) and `release-check` on its release build (PASS: the `.blend` 14.1 MB compressed with no identifying string, 10 stills at 3840x2160), and looked at the ten stills as a sheet in film order (distinct, dense; weak points to the polish list P8); committed 58a596d. Quiet-machine 1080p frames at 32 samples: 12.9 to 15.8 s, mean 14.5 s (about 9 h for the film); 4K stills 128 to 168 s
 - 00:30, the strict gate through the evidence runner: PASS in 122.7 s, all 19 cases (receipt 20261215T082821040Z-gate-26cc5b); pushed
+- 00:31, T10 M3 (the preview film) started, one Opus 5.5 executor, alone on the GPU
+- 02:46, T10 M3 reported: the moves tuned on T09's cameras (parts_bins a crane, not a truck, 0.16 m from a pole; the close opens 10 m from the bowl hologram); the mouth shot runs the scene 179 frames ahead of the film so the near-lane traffic keeps out of its opening and still frame (the rule "scene frame = film frame" amended for that shot, T10 decision log); the preview film 960x540 at 8 samples, 2,160 frames in 82.4 min (2.29 s a frame); mix -19.0 LUFS, -3.3 dBTP; film 1,944 frames, 81.0 s, 54.9 MB; `check --preview` 3 of 3. Full 1080p film estimated at 93 to 94 MB by an upscaled encode (target 95)
+- 02:50, the orchestrator ran `check-task T10` (PASS 11.2 s) and the strict gate through the runner (PASS 124.1 s, 19 of 19, receipt 20261215T104829902Z-gate-f21938), looked at the preview as a sheet of every 48th frame (nine shots, the pull-back and the hold), at the pull-back every 12 frames, and at two dissolves (noodle_bar to grill_smoke, parts_bins to screens) every 3rd frame: clean cross-fades, no double image; committed 8f130ba. 7-day 36%, `cost.total_cost_usd` 181.27, read 02:51
+- 02:49, the stranger's-eyes pass started (an Opus 5.5 subagent, on a copy outside the build folder: the release `.blend` and ten stills from T09's release build, and the preview film; briefed with section 1 of `architecture.md` as text only)
+- 02:53, the planted-fault pass started (an Opus 5.5 subagent that wrote none of the checks): one fault on each of the twelve output paths of `architecture.md` section 6, in copies of HEAD 8f130ba outside the tree
 
 **Waits on the operator.** One line each: asked at, answered at, what was asked, and
 from when to when nothing of the run was working. Only that idle part comes out.
@@ -157,6 +162,7 @@ stranger's-eyes pass, marked as testing. Review files are kept outside the build
 
 | Round | When | What was reviewed | Reviewer | Model as reported | Findings | Confirmed | Fixed in |
 |---|---|---|---|---|---|---|---|
+| Testing (stranger's eyes, not a review round) | sent 02:49 | the release `.blend`, ten 4K stills and the 960x540 preview film, as copies outside the build folder | a Claude subagent with no knowledge of the code | Opus 5.5 (session setting) | | | |
 
 ## Decisions made for the operator
 
